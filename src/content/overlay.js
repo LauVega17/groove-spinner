@@ -284,7 +284,7 @@
           this._sleepState = incomingSleep;
         }
       } catch (err) {
-        console.warn('[Vinyl YouTube Player] Fallback a valores por defecto:', err);
+        console.warn('[Groove Spinner] Fallback a valores por defecto:', err);
       }
 
       this._buildShadowUI();
@@ -464,7 +464,7 @@
       const titleInner = el('span', 'vyp-track-title-inner', 'Sin tema activo');
       titleEl.appendChild(titleInner);
       const subRow = el('div', 'vyp-sleeve-sub');
-      const authorEl = el('div', 'vyp-track-author', 'Vinyl YouTube Player');
+      const authorEl = el('div', 'vyp-track-author', 'Groove Spinner');
       const sleepSleeveBadge = el('button', 'vyp-sleeve-badge vyp-sleep-sleeve-badge', '');
       sleepSleeveBadge.type = 'button';
       sleepSleeveBadge.hidden = true;
@@ -744,7 +744,7 @@
       (document.documentElement || document.body).appendChild(host);
 
       root.setAttribute('role', 'region');
-      root.setAttribute('aria-label', 'Vinyl YouTube Player');
+      root.setAttribute('aria-label', 'Groove Spinner');
 
       this.host = host;
       this.shadow = shadow;
@@ -1916,7 +1916,7 @@
           ms.metadata = new MediaMetadata({
             title: ps.title || `Video ${ps.videoId}`,
             artist: ps.author || '',
-            album: this.queueState?.sourceLabel || 'Vinyl YouTube Player',
+            album: this.queueState?.sourceLabel || 'Groove Spinner',
             artwork: [{ src: art, sizes: '480x360', type: 'image/jpeg' }]
           });
         } catch {
@@ -1960,7 +1960,7 @@
           this._measureMarquee();
         });
       }
-      u.authorEl.textContent = ps.author || (ps.mode === 'popout' ? 'Reproduciendo en Modo Continuo' : 'Vinyl YouTube Player');
+      u.authorEl.textContent = ps.author || (ps.mode === 'popout' ? 'Reproduciendo en Modo Continuo' : 'Groove Spinner');
 
       const thumbUrl = sanitizeImageUrl(
         ps.thumbnailUrl || (ps.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(ps.videoId)}/hqdefault.jpg` : '')
@@ -3796,6 +3796,6 @@
 
   const app = new VinylOverlayApp();
   app.init().catch((err) => {
-    console.error('[Vinyl YouTube Player] Error al inicializar:', err);
+    console.error('[Groove Spinner] Error al inicializar:', err);
   });
 })();

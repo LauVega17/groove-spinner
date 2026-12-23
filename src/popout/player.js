@@ -68,7 +68,7 @@
         ms.metadata = new MediaMetadata({
           title,
           artist: p.author || '',
-          album: 'Vinyl YouTube Player',
+          album: 'Groove Spinner',
           artwork: [{ src: art, sizes: '480x360', type: 'image/jpeg' }]
         });
       }

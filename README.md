@@ -1,8 +1,8 @@
-# Vinyl YouTube Player
+# Groove Spinner
 
-Extensión de navegador (Manifest V3, Chrome y Firefox) que muestra un disco de vinilo giratorio flotante con video real de YouTube embebido, Ambient Light en tiempo real, Modo Continuo (pop-out), temas visuales (`vinyl` / `lain`), brazo del tocadiscos, temporizador para dormir, buscador y playlists.
+Extensión de navegador (Manifest V3, Chrome y Firefox) que muestra un disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real, Modo Continuo (pop-out), temas visuales (`vinyl` / `lain`), temporizador para dormir y playlists locales.
 
-> **Aviso de estado (Portfolio build):** Esta rama conserva la versión de **uso personal y educativo** (sin API key ni OAuth, mediante consulta directa desde el service worker). **No es apta para publicarse en tiendas.** La versión **Store build** (Etapa 10, variante A con YouTube Data API v3 + OAuth) se desarrollará en una rama aparte (`store-build`).
+> **Rama `store-build` (Etapa 10 — Variante A):** Sin scraping de HTML, sin cookies de sesión ni claves internas. Funciona sin API key (botón **Reproducir video de esta pestaña**, pegado de URL/ID con oEmbed público y playlists locales) y permite configurar **YouTube Data API v3 + OAuth** opcionalmente.
 
 > **Aviso de no afiliación:** Extensión no oficial. No afiliada a YouTube ni a Google. YouTube es marca de Google LLC.
 
