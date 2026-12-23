@@ -2057,17 +2057,21 @@
           this._measureMarquee();
         });
       }
-      u.authorEl.textContent = ps.author || (ps.mode === 'popout' ? 'Reproduciendo en Modo Continuo' : 'Groove Spinner');
+      u.authorEl.textContent = ps.author || (
+        ps.mode === 'popout'
+          ? 'Reproduciendo en Modo Continuo'
+          : (ps.mode === 'remote' ? 'YouTube Music (Remoto)' : 'Groove Spinner')
+      );
 
       const thumbUrl = sanitizeImageUrl(
-        ps.thumbnailUrl || (ps.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(ps.videoId)}/hqdefault.jpg` : '')
+        ps.thumbnailUrl || (ps.videoId && ps.mode !== 'remote' ? `https://i.ytimg.com/vi/${encodeURIComponent(ps.videoId)}/hqdefault.jpg` : '')
       );
       if (thumbUrl) {
         if (u.thumbImg.dataset.src !== thumbUrl) {
           u.thumbImg.dataset.src = thumbUrl;
           u.thumbImg.src = thumbUrl;
         }
-        u.thumbImg.classList.toggle('visible', !this.iframe || ps.mode === 'popout' || this.otherTabOwnsAudio);
+        u.thumbImg.classList.toggle('visible', !this.iframe || ps.mode === 'popout' || ps.mode === 'remote' || this.otherTabOwnsAudio);
       } else {
         u.thumbImg.classList.remove('visible');
         u.thumbImg.removeAttribute('src');
@@ -2120,17 +2124,19 @@
         this._setRingProgress(ratio);
       }
 
-      // Pop-out indicator
+      // Pop-out / Remote indicator
       const inPopout = ps.mode === 'popout';
-      u.modeBadge.classList.toggle('visible', inPopout);
+      const inRemote = ps.mode === 'remote';
+      u.modeBadge.classList.toggle('visible', inPopout || inRemote);
+      u.modeBadge.textContent = inRemote ? 'REMOTE' : 'POPOUT';
       u.popoutBtn.classList.toggle('active', inPopout);
       u.popoutBtn.setAttribute('aria-pressed', String(inPopout));
       u.popoutBtn.title = inPopout ? 'Volver a modo embebido' : 'Abrir Modo Continuo (Pop-out)';
-      u.sleeveBadge.textContent = inPopout ? 'POPOUT' : 'EMBED';
-      u.sleeveBadge.classList.toggle('popout', inPopout);
-      u.sleeveBadge.title = inPopout
-        ? 'Reproduciendo en la ventana de Modo Continuo'
-        : 'Video embebido en el disco';
+      u.sleeveBadge.textContent = inRemote ? 'REMOTE' : (inPopout ? 'POPOUT' : 'EMBED');
+      u.sleeveBadge.classList.toggle('popout', inPopout || inRemote);
+      u.sleeveBadge.title = inRemote
+        ? 'Controlando la pestaña de YouTube Music'
+        : (inPopout ? 'Reproduciendo en la ventana de Modo Continuo' : 'Video embebido en el disco');
 
       // Shuffle / Repeat UI
       if (this.plUI) {
@@ -2502,6 +2508,14 @@
     }
 
     _sendPlayerCommand(action, payload = {}) {
+      if (this.playerState.mode === 'remote') {
+        ext.runtime.sendMessage({
+          type: 'REMOTE_COMMAND',
+          action,
+          payload
+        }).catch(() => {});
+        return;
+      }
       if (this.playerState.mode === 'popout') {
         ext.runtime.sendMessage({
           type: 'POPOUT_COMMAND',
@@ -2515,11 +2529,11 @@
     }
 
     async togglePlayPause() {
-      if (!this.playerState.videoId) {
+      if (!this.playerState.videoId && this.playerState.mode !== 'remote') {
         this._togglePanel('search');
         return;
       }
-      if (this.playerState.mode === 'popout') {
+      if (this.playerState.mode === 'remote' || this.playerState.mode === 'popout') {
         const action = this.playerState.paused ? 'PLAY' : 'PAUSE';
         this._sendPlayerCommand(action);
         this._updatePlayerState({ paused: !this.playerState.paused }, true);
@@ -2782,6 +2796,10 @@
     }
 
     playNext(fromEnded = false) {
+      if (this.playerState.mode === 'remote') {
+        this._sendPlayerCommand('NEXT');
+        return;
+      }
       const q = this.queueState;
       if (!Array.isArray(q.items) || q.items.length === 0) return;
 
@@ -2821,6 +2839,10 @@
     }
 
     playPrev() {
+      if (this.playerState.mode === 'remote') {
+        this._sendPlayerCommand('PREV');
+        return;
+      }
       const q = this.queueState;
       if (!Array.isArray(q.items) || q.items.length === 0) return;
       if ((Number(this.playerState.currentTime) || 0) > 4) {

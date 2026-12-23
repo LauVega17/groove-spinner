@@ -16,6 +16,7 @@
   const excludeHostBtn = document.getElementById('excludeHostBtn');
   const popoutToggleBtn = document.getElementById('popoutToggleBtn');
   const playCurrentTabBtn = document.getElementById('playCurrentTabBtn');
+  const remoteYtmBtn = document.getElementById('remoteYtmBtn');
   const centerBtn = document.getElementById('centerBtn');
   const openOptionsBtn = document.getElementById('openOptionsBtn');
   const apiKeyInput = document.getElementById('apiKeyInput');
@@ -28,6 +29,8 @@
   let currentHost = '';
   let currentTabId = null;
   let currentTabVideoId = null;
+  let ytmTabId = null;
+  let remoteActive = false;
   let settings = null;
   let playerState = null;
   let isLoggedIn = false;
@@ -102,6 +105,11 @@
     if (playCurrentTabBtn) {
       playCurrentTabBtn.hidden = !currentTabVideoId;
     }
+    if (remoteYtmBtn) {
+      const showRemote = remoteActive || typeof ytmTabId === 'number';
+      remoteYtmBtn.hidden = !showRemote;
+      remoteYtmBtn.textContent = remoteActive ? 'Desconectar YT Music' : 'Conectar YT Music (Remoto)';
+    }
   }
 
   function extractVideoIdFromUrl(rawUrl) {
@@ -129,6 +137,16 @@
     playerState = all.playerState;
     if (apiKeyInput) apiKeyInput.value = all.apiConfig?.apiKey || '';
     if (oauthClientInput) oauthClientInput.value = all.apiConfig?.oauthClientId || '';
+    try {
+      const ytmTabs = await ext.tabs.query({ url: '*://music.youtube.com/*' });
+      ytmTabId = typeof ytmTabs?.[0]?.id === 'number' ? ytmTabs[0].id : null;
+      const rStatus = await ext.runtime.sendMessage({ type: 'REMOTE_STATUS' });
+      remoteActive = Boolean(rStatus?.active);
+    } catch {
+      ytmTabId = null;
+      remoteActive = false;
+    }
+
     try {
       const auth = await ext.runtime.sendMessage({ type: 'AUTH_STATUS' });
       isLoggedIn = Boolean(auth?.isLoggedIn);
@@ -188,6 +206,19 @@
       settings = await storage.patchSection(STORAGE_KEYS.settings, { excludedHosts: Array.from(list) });
       render();
     });
+
+    if (remoteYtmBtn) {
+      remoteYtmBtn.addEventListener('click', async () => {
+        if (remoteActive) {
+          await ext.runtime.sendMessage({ type: 'REMOTE_DETACH' }).catch(() => {});
+          remoteActive = false;
+        } else if (typeof ytmTabId === 'number') {
+          const res = await ext.runtime.sendMessage({ type: 'REMOTE_REGISTER', tabId: ytmTabId }).catch(() => null);
+          remoteActive = Boolean(res?.ok);
+        }
+        render();
+      });
+    }
 
     popoutToggleBtn.addEventListener('click', async () => {
       if (playerState.mode === 'popout') {

@@ -254,7 +254,8 @@
     activeAudioTabId: 'vyp_activeAudioTabId',
     popoutTabId: 'vyp_popoutTabId',
     popoutWindowId: 'vyp_popoutWindowId',
-    popoutMode: 'vyp_popoutMode'
+    popoutMode: 'vyp_popoutMode',
+    remoteTabId: 'vyp_remoteTabId'
   });
 
   const STORAGE_KEYS = Object.freeze({

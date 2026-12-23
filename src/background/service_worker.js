@@ -127,6 +127,12 @@ async function commitPlayerState(rawPatch, {
         outcome = { ok: true, accepted: false, reason: 'wrong-popout-tab', playerState: current };
         return null;
       }
+    } else if (source === 'remote') {
+      const remoteTabId = await getSessionValue(SESSION_KEYS.remoteTabId);
+      if (remoteTabId === null || (senderTabId !== null && senderTabId !== remoteTabId)) {
+        outcome = { ok: true, accepted: false, reason: 'remote-inactive', playerState: current };
+        return null;
+      }
     } else if (source === 'overlay' && !force) {
       const keys = Object.keys(cleanPatch);
       const onlyPrefs = keys.every((k) => PREF_FIELDS.has(k));
@@ -346,6 +352,73 @@ async function handleMessage(message, sender) {
 
     case 'YT_OEMBED': {
       return getVideoOEmbed(message.videoId ?? payload?.videoId ?? '');
+    }
+
+    case 'REMOTE_STATUS': {
+      const remoteTabId = await getSessionValue(SESSION_KEYS.remoteTabId);
+      return {
+        ok: true,
+        remoteTabId,
+        active: typeof remoteTabId === 'number',
+        isThisTabRemote: senderTabId !== null && remoteTabId === senderTabId
+      };
+    }
+
+    case 'REMOTE_REGISTER': {
+      const targetTabId = message.tabId ?? senderTabId;
+      if (typeof targetTabId !== 'number') {
+        return { ok: false, error: 'Pestaña remota inválida.' };
+      }
+      await setSessionValues({
+        [SESSION_KEYS.remoteTabId]: targetTabId,
+        [SESSION_KEYS.activeAudioTabId]: null
+      });
+      await commitPlayerState(
+        { mode: 'remote' },
+        { source: 'system', force: true, setOwnerTabId: targetTabId }
+      );
+      ext.tabs.sendMessage(targetTabId, { type: 'VYP_REMOTE_ATTACH' }).catch(() => {});
+      swLog('REMOTE_REGISTER: conectado a YouTube Music', { targetTabId });
+      return { ok: true, remoteTabId: targetTabId };
+    }
+
+    case 'REMOTE_DETACH': {
+      const remoteTabId = await getSessionValue(SESSION_KEYS.remoteTabId);
+      await setSessionValues({ [SESSION_KEYS.remoteTabId]: null });
+      if (typeof remoteTabId === 'number') {
+        ext.tabs.sendMessage(remoteTabId, { type: 'VYP_REMOTE_DETACH' }).catch(() => {});
+      }
+      await commitPlayerState(
+        { mode: 'embedded', paused: true },
+        { source: 'system', force: true, setOwnerTabId: null }
+      );
+      swLog('REMOTE_DETACH: modo remoto desconectado');
+      return { ok: true };
+    }
+
+    case 'REMOTE_STATE_UPDATE': {
+      const statePatch = message.state ?? payload ?? {};
+      return commitPlayerState(
+        { ...statePatch, mode: 'remote' },
+        { source: 'remote', senderTabId, force: true }
+      );
+    }
+
+    case 'REMOTE_COMMAND': {
+      const remoteTabId = await getSessionValue(SESSION_KEYS.remoteTabId);
+      if (typeof remoteTabId !== 'number') {
+        return { ok: false, error: 'No hay pestaña de YouTube Music conectada.' };
+      }
+      try {
+        await ext.tabs.sendMessage(remoteTabId, {
+          type: 'VYP_REMOTE_CMD',
+          action: message.action ?? payload?.action,
+          payload: message.payload ?? payload ?? {}
+        });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err?.message || 'No se pudo enviar comando remoto.' };
+      }
     }
 
     case 'CLAIM_AUDIO_TAB': {
@@ -590,6 +663,15 @@ if (ext.tabs.onRemoved) {
     const popoutTabId = await getSessionValue(SESSION_KEYS.popoutTabId);
     if (popoutTabId === tabId) {
       await clearPopoutSession(true);
+    }
+    const remoteTabId = await getSessionValue(SESSION_KEYS.remoteTabId);
+    if (remoteTabId === tabId) {
+      await setSessionValues({ [SESSION_KEYS.remoteTabId]: null });
+      await commitPlayerState(
+        { mode: 'embedded', paused: true },
+        { source: 'system', force: true, setOwnerTabId: null }
+      );
+      swLog('tabs.onRemoved: pestaña remota cerrada, volviendo a embedded pausado', { tabId });
     }
   });
 }
