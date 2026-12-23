@@ -16,6 +16,10 @@ const { ImageData } = require('@napi-rs/canvas');
 const SRC = path.join(__dirname, '..', 'src');
 const FILES = [
   'shared/constants.js',
+  'content/ambient/ambient_params.js',
+  'content/ambient/ambient_color.js',
+  'content/ambient/ambient_css.js',
+  'content/ambient/ambient_perf.js',
   'content/ambient_engine.js'
 ];
 

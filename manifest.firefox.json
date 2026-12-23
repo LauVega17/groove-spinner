@@ -64,6 +64,10 @@
         "src/shared/browser_polyfill.js",
         "src/shared/constants.js",
         "src/shared/storage.js",
+        "src/content/ambient/ambient_params.js",
+        "src/content/ambient/ambient_color.js",
+        "src/content/ambient/ambient_css.js",
+        "src/content/ambient/ambient_perf.js",
         "src/content/ambient_engine.js",
         "src/content/overlay.js"
       ],
