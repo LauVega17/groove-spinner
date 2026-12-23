@@ -614,3 +614,16 @@ if (ext.runtime.onStartup) {
     storage.ensureDefaults().catch(() => {});
   });
 }
+
+// Etapa 7g: atajos globales configurables vía manifest commands.
+if (ext.raw?.commands?.onCommand) {
+  ext.raw.commands.onCommand.addListener(async (command) => {
+    const activeAudioTabId = await getSessionValue(SESSION_KEYS.activeAudioTabId);
+    const targetTabId = typeof activeAudioTabId === 'number' ? activeAudioTabId : await getActiveTabId();
+    if (typeof targetTabId !== 'number') return;
+    ext.tabs.sendMessage(targetTabId, {
+      type: 'VYP_COMMAND',
+      command
+    }).catch(() => {});
+  });
+}

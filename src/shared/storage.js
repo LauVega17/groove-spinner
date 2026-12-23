@@ -10,6 +10,7 @@
     DEFAULT_SLEEP_TIMER,
     DEFAULT_API_CONFIG,
     DEFAULT_LOCAL_PLAYLISTS,
+    DEFAULT_TRACK_POSITIONS,
     STORAGE_KEYS,
     LIMITS
   } = constants;
@@ -21,7 +22,8 @@
     [STORAGE_KEYS.queueState]: DEFAULT_QUEUE_STATE,
     [STORAGE_KEYS.sleepTimer]: DEFAULT_SLEEP_TIMER,
     [STORAGE_KEYS.apiConfig]: DEFAULT_API_CONFIG,
-    [STORAGE_KEYS.localPlaylists]: DEFAULT_LOCAL_PLAYLISTS
+    [STORAGE_KEYS.localPlaylists]: DEFAULT_LOCAL_PLAYLISTS,
+    [STORAGE_KEYS.trackPositions]: DEFAULT_TRACK_POSITIONS
   };
 
   function mergeWithDefaults(key, value) {

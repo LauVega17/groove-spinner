@@ -17,6 +17,7 @@
   const popoutToggleBtn = document.getElementById('popoutToggleBtn');
   const playCurrentTabBtn = document.getElementById('playCurrentTabBtn');
   const centerBtn = document.getElementById('centerBtn');
+  const openOptionsBtn = document.getElementById('openOptionsBtn');
   const apiKeyInput = document.getElementById('apiKeyInput');
   const oauthClientInput = document.getElementById('oauthClientInput');
   const saveApiBtn = document.getElementById('saveApiBtn');
@@ -232,6 +233,16 @@
         centerBtn.textContent = 'Centrar vinilo';
       }, 1200);
     });
+
+    if (openOptionsBtn) {
+      openOptionsBtn.addEventListener('click', () => {
+        if (ext.raw?.runtime?.openOptionsPage) {
+          ext.raw.runtime.openOptionsPage();
+        } else {
+          ext.tabs.create({ url: ext.runtime.getURL('src/options/options.html') }).catch(() => {});
+        }
+      });
+    }
 
     if (saveApiBtn) {
       saveApiBtn.addEventListener('click', async () => {

@@ -240,8 +240,12 @@
     queueState: 'queueState',
     sleepTimer: 'sleepTimer',
     apiConfig: 'apiConfig',
-    localPlaylists: 'localPlaylists'
+    localPlaylists: 'localPlaylists',
+    trackPositions: 'trackPositions'
   });
+
+  // Etapa 7c: mapa videoId -> { time, updatedAt } (máx. 50 temas).
+  const DEFAULT_TRACK_POSITIONS = Object.freeze({});
 
   function clamp(value, min, max, fallback = min) {
     const n = Number(value);
@@ -343,6 +347,7 @@
     DEFAULT_SLEEP_TIMER,
     DEFAULT_API_CONFIG,
     DEFAULT_LOCAL_PLAYLISTS,
+    DEFAULT_TRACK_POSITIONS,
     AMBIENT_RESOLUTIONS,
     AMBIENT_LIGHT_SOURCES,
     AMBIENT_BLEND_MODES,

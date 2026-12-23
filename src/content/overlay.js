@@ -332,6 +332,13 @@
             this._playDirectVideo(msg.videoId);
             return;
           }
+          if (msg.type === 'VYP_COMMAND' && msg.command) {
+            if (msg.command === 'toggle-playback') this.togglePlayPause();
+            else if (msg.command === 'toggle-ambient') this._updateAmbientConfig({ enabled: !this.ambientConfig.enabled });
+            else if (msg.command === 'toggle-stow') this._setStowed(!this.settings.discStowed);
+            else if (msg.command === 'cycle-sleep') this._cycleSleepTimer();
+            return;
+          }
           if (msg.type === 'VYP_POPOUT_EVENT' && msg.event) {
             if (msg.event.ended && !msg.event.isAd) {
               if (!this._sleepConsumeTrackEnd()) this.playNext(true);

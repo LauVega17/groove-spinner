@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Opciones — Groove Spinner</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <img src="../../assets/icons/icon48.png" alt="" class="logo" />
+      <div>
+        <h1>Groove Spinner</h1>
+        <p class="subtitle">Preferencias, respaldo de ajustes y códigos de Ambient Light</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Apariencia y vinilo</h2>
+      <div class="grid">
+        <label class="field">
+          <span>Tema visual</span>
+          <select id="themeSelect">
+            <option value="vinyl">Vinilo (clásico)</option>
+            <option value="lain">Lain (Wired)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Tamaño del vinilo (<strong id="vinylSizeVal">180</strong> px)</span>
+          <input id="vinylSizeInput" type="range" min="120" max="260" step="2" />
+        </label>
+        <label class="field">
+          <span>Zoom del video (<strong id="videoZoomVal">110</strong>%)</span>
+          <input id="videoZoomInput" type="range" min="100" max="150" step="1" />
+        </label>
+        <label class="field">
+          <span>Opacidad de surcos (<strong id="groovesVal">25</strong>%)</span>
+          <input id="groovesInput" type="range" min="0" max="100" step="1" />
+        </label>
+      </div>
+      <div class="checks">
+        <label class="check"><input id="showTonearmCheck" type="checkbox" /> Mostrar brazo del tocadiscos</label>
+        <label class="check"><input id="sleeveBlurCheck" type="checkbox" /> Desenfoque (blur) del sobre</label>
+        <label class="check"><input id="autoHideFsCheck" type="checkbox" /> Ocultar automáticamente en pantalla completa</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sitios excluidos</h2>
+      <p class="hint">Un dominio por línea (por ejemplo: <code>ejemplo.com</code>).</p>
+      <textarea id="excludedHostsInput" rows="3" placeholder="ejemplo.com"></textarea>
+    </section>
+
+    <section class="card">
+      <h2>Looks de Ambient Light (código compartible)</h2>
+      <p class="hint">Exportá o importá tu configuración de Ambient Light como un código corto validado.</p>
+      <div class="row">
+        <input id="lookCodeInput" type="text" placeholder="Pegá un código GSL1:..." />
+        <button id="exportLookBtn" class="btn" type="button">Generar código</button>
+        <button id="importLookBtn" class="btn primary" type="button">Importar look</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Respaldo y datos locales</h2>
+      <p class="hint">Exportá o importá tus ajustes, configuración de Ambient Light y playlists locales en JSON.</p>
+      <div class="row">
+        <button id="exportJsonBtn" class="btn" type="button">Exportar respaldo JSON</button>
+        <label class="btn file-btn">
+          Importar JSON
+          <input id="importJsonInput" type="file" accept="application/json" hidden />
+        </label>
+        <button id="clearPositionsBtn" class="btn" type="button">Borrar posiciones guardadas</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="save-bar">
+        <button id="saveBtn" class="btn primary" type="button">Guardar cambios</button>
+        <span id="statusText" class="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Extensión no oficial. No afiliada a YouTube ni a Google. YouTube es marca de Google LLC. ·
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidad de Google</a>
+    </footer>
+  </main>
+
+  <script src="../shared/browser_polyfill.js"></script>
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
