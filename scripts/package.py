@@ -8,6 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 
 INCLUDE_DIRS = ["src", "assets", "rules", "_locales"]
+EXCLUDE_FILES = {
+    "src/background/yt_parsers.js",  # Parser legacy no utilizado en store-build
+}
 
 
 def build_zip(manifest_name: str, out_name: str) -> Path:
@@ -26,6 +29,8 @@ def build_zip(manifest_name: str, out_name: str) -> Path:
             for file_path in sorted(base.rglob("*")):
                 if file_path.is_file():
                     arc = file_path.relative_to(ROOT).as_posix()
+                    if arc in EXCLUDE_FILES:
+                        continue
                     zf.write(file_path, arcname=arc)
     return out_path
 
