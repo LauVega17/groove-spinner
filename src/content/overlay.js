@@ -456,14 +456,13 @@
       const header = el('div', 'vyp-sleeve-header');
 
       const dragHandle = el('div', 'vyp-drag-handle');
-      dragHandle.title = 'Arrastrar verticalmente';
+      dragHandle.title = 'Arrastrá para mover (doble clic para acoplar a la derecha)';
       dragHandle.setAttribute('role', 'slider');
       dragHandle.setAttribute('tabindex', '0');
-      dragHandle.setAttribute('aria-label', 'Posición vertical del vinilo');
+      dragHandle.setAttribute('aria-label', 'Mover el vinilo por la pantalla (doble clic para centrar)');
       dragHandle.setAttribute('aria-valuemin', '12');
       dragHandle.setAttribute('aria-valuemax', '88');
       dragHandle.setAttribute('aria-valuenow', '50');
-      dragHandle.setAttribute('aria-orientation', 'vertical');
       dragHandle.appendChild(makeIcon('grip'));
 
       const meta = el('div', 'vyp-track-meta');
@@ -1248,42 +1247,93 @@
         }
       });
 
-      // Vertical drag on grip handle
+      // Etapa 7l: arrastre libre 2D con Pointer Events (doble clic vuelve al borde derecho).
       let dragging = false;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+      let dragRectW = 0;
+      let dragRectH = 0;
       u.dragHandle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
         e.stopPropagation();
+        e.preventDefault();
+        const r = u.root.getBoundingClientRect();
+        dragRectW = r.width;
+        dragRectH = r.height;
+        dragOffsetX = e.clientX - r.left;
+        dragOffsetY = e.clientY - r.top;
         dragging = true;
-        u.dragHandle.setPointerCapture(e.pointerId);
+        u.root.classList.add('vyp-dragging');
+        try {
+          u.dragHandle.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore.
+        }
       });
       u.dragHandle.addEventListener('pointermove', (e) => {
         if (!dragging) return;
-        const pct = clamp((e.clientY / Math.max(1, window.innerHeight)) * 100, 12, 88);
-        this.settings.vinylSideY = pct;
-        this._scheduleGeometry();
+        const maxLeft = Math.max(0, window.innerWidth - dragRectW);
+        const maxTop = Math.max(0, window.innerHeight - dragRectH);
+        const left = clamp(e.clientX - dragOffsetX, 0, maxLeft);
+        const top = clamp(e.clientY - dragOffsetY, 0, maxTop);
+        const x = maxLeft > 0 ? left / maxLeft : 1;
+        const y = maxTop > 0 ? top / maxTop : 0.5;
+        this.settings.vinylPos = { x, y };
+        this.settings.vinylSideY = clamp((y * 100), 12, 88);
+        this._applyPosition();
       });
-      u.dragHandle.addEventListener('pointerup', (e) => {
+      const finishDrag = (e) => {
         if (!dragging) return;
         dragging = false;
+        u.root.classList.remove('vyp-dragging');
         try {
           u.dragHandle.releasePointerCapture(e.pointerId);
         } catch {
           // Ignore.
         }
-        storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: this.settings.vinylSideY }).catch(() => {});
+        storage.patchSection(STORAGE_KEYS.settings, {
+          vinylPos: this.settings.vinylPos,
+          vinylSideY: this.settings.vinylSideY
+        }).catch(() => {});
+      };
+      u.dragHandle.addEventListener('pointerup', finishDrag);
+      u.dragHandle.addEventListener('pointercancel', finishDrag);
+      u.dragHandle.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        this.settings.vinylPos = null;
+        this.settings.vinylSideY = 50;
+        this._applyPosition();
+        this._announce('Vinilo acoplado al borde derecho');
+        storage.patchSection(STORAGE_KEYS.settings, { vinylPos: null, vinylSideY: 50 }).catch(() => {});
       });
       u.dragHandle.addEventListener('keydown', (e) => {
-        const step = e.shiftKey ? 6 : 2;
-        let next = null;
-        if (e.key === 'ArrowUp') next = clamp(this.settings.vinylSideY - step, 12, 88);
-        else if (e.key === 'ArrowDown') next = clamp(this.settings.vinylSideY + step, 12, 88);
-        else if (e.key === 'Home') next = 12;
-        else if (e.key === 'End') next = 88;
-        if (next === null) return;
+        const step = e.shiftKey ? 0.08 : 0.025;
+        const cur = this.settings.vinylPos;
+        let nextPos = null;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const base = cur && typeof cur === 'object'
+            ? { x: clamp(cur.x, 0, 1, 1), y: clamp(cur.y, 0, 1, 0.5) }
+            : { x: 1, y: clamp((this.settings.vinylSideY - 12) / 76, 0, 1, 0.5) };
+          if (e.key === 'ArrowUp') base.y = clamp(base.y - step, 0, 1);
+          if (e.key === 'ArrowDown') base.y = clamp(base.y + step, 0, 1);
+          if (e.key === 'ArrowLeft') base.x = clamp(base.x - step, 0, 1);
+          if (e.key === 'ArrowRight') base.x = clamp(base.x + step, 0, 1);
+          nextPos = base;
+        } else if (e.key === 'Home') {
+          nextPos = null;
+        } else {
+          return;
+        }
         e.preventDefault();
-        this.settings.vinylSideY = next;
+        e.stopPropagation();
+        this.settings.vinylPos = nextPos;
+        if (nextPos === null) this.settings.vinylSideY = 50;
         this._applyPosition();
-        this._announce(`Posición del vinilo: ${Math.round(next)}%`);
-        storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: next }).catch(() => {});
+        this._announce(nextPos ? 'Posición del vinilo actualizada' : 'Vinilo acoplado al borde derecho');
+        storage.patchSection(STORAGE_KEYS.settings, {
+          vinylPos: this.settings.vinylPos,
+          vinylSideY: this.settings.vinylSideY
+        }).catch(() => {});
       });
 
       // Transport
@@ -1476,24 +1526,64 @@
     }
 
     _applyPosition() {
-      const y = clamp(this.settings.vinylSideY, 12, 88);
+      const u = this.ui;
+      if (!u || !u.root) return;
       const size = clamp(this.settings.vinylSizePx, 120, 260);
-      this.ui.root.style.top = `${y}%`;
-      if (this.ui.dragHandle) {
-        this.ui.dragHandle.setAttribute('aria-valuenow', String(Math.round(y)));
+      const pos = this.settings.vinylPos;
+      const isFree = Boolean(
+        pos && typeof pos === 'object' &&
+        Number.isFinite(Number(pos.x)) && Number.isFinite(Number(pos.y))
+      );
+
+      if (isFree) {
+        u.root.classList.add('vyp-free-pos');
+        const r = u.root.getBoundingClientRect();
+        const maxLeft = Math.max(0, window.innerWidth - (r.width || 0));
+        const maxTop = Math.max(0, window.innerHeight - (r.height || 0));
+        const left = clamp(Number(pos.x), 0, 1, 1) * maxLeft;
+        const top = clamp(Number(pos.y), 0, 1, 0.5) * maxTop;
+        u.root.style.left = `${left.toFixed(1)}px`;
+        u.root.style.top = `${top.toFixed(1)}px`;
+        u.root.style.right = 'auto';
+        if (u.dragHandle) {
+          u.dragHandle.setAttribute('aria-valuenow', String(Math.round(clamp(Number(pos.y), 0, 1, 0.5) * 100)));
+        }
+      } else {
+        const y = clamp(this.settings.vinylSideY, 12, 88);
+        u.root.classList.remove('vyp-free-pos');
+        u.root.style.left = '';
+        u.root.style.right = '0';
+        u.root.style.top = `${y}%`;
+        if (u.dragHandle) {
+          u.dragHandle.setAttribute('aria-valuenow', String(Math.round(y)));
+        }
       }
+
       let sleeveRect = null;
       try {
-        const r = this.ui.sleeve.getBoundingClientRect();
+        const r = u.sleeve.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
           sleeveRect = { x: r.left, y: r.top, width: r.width, height: r.height };
         }
       } catch {
         sleeveRect = null;
       }
+
+      let centerX = window.innerWidth - size / 2 - 4;
+      let centerY = (window.innerHeight * clamp(this.settings.vinylSideY, 12, 88)) / 100;
+      try {
+        const dr = u.vinylWrap.getBoundingClientRect();
+        if (dr.width > 0 && dr.height > 0) {
+          centerX = dr.left + dr.width / 2;
+          centerY = dr.top + dr.height / 2;
+        }
+      } catch {
+        // Fallback al borde derecho.
+      }
+
       this.ambient.setGeometry({
-        centerX: window.innerWidth - size / 2 - 4,
-        centerY: (window.innerHeight * y) / 100,
+        centerX,
+        centerY,
         discSize: size,
         zoom: clamp(this.settings.videoZoomPct, LIMITS.minZoom, LIMITS.maxZoom) / 100,
         sleeveRect

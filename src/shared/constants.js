@@ -5,6 +5,7 @@
     enabled: true,
     excludedHosts: [],
     vinylSideY: 50,
+    vinylPos: null, // Etapa 7l: { x: 0..1, y: 0..1 } o null (anclado a la derecha)
     vinylSizePx: 180,
     videoZoomPct: 110,
     groovesOpacity: 0.25,

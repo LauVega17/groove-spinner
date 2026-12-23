@@ -124,6 +124,24 @@
   transition: opacity var(--vyp-dur-base) var(--vyp-ease-out);
 }
 
+.vyp-root.vyp-free-pos {
+  right: auto;
+  transform: none;
+}
+
+.vyp-root.vyp-free-pos .vyp-sleeve {
+  border-radius: var(--vyp-radius-lg);
+  border-right: 1px solid var(--vyp-line);
+}
+
+.vyp-drag-handle {
+  touch-action: none;
+}
+
+.vyp-root.vyp-dragging .vyp-drag-handle {
+  cursor: grabbing;
+}
+
 .vyp-root.vyp-hidden {
   opacity: 0;
   pointer-events: none !important;

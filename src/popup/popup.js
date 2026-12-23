@@ -227,7 +227,7 @@
     }
 
     centerBtn.addEventListener('click', async () => {
-      settings = await storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: 50 });
+      settings = await storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: 50, vinylPos: null });
       centerBtn.textContent = '¡Centrado!';
       setTimeout(() => {
         centerBtn.textContent = 'Centrar vinilo';
