@@ -145,6 +145,19 @@
         return isFirefox ? raw.windows.remove(windowId) : wrapCallback(raw.windows.remove, raw.windows, windowId);
       },
       onRemoved: raw?.windows?.onRemoved
+    },
+    identity: {
+      getRedirectURL(path = '') {
+        return raw?.identity?.getRedirectURL ? raw.identity.getRedirectURL(path) : '';
+      },
+      launchWebAuthFlow(details) {
+        if (!raw?.identity?.launchWebAuthFlow) {
+          return Promise.reject(new Error('identity.launchWebAuthFlow unavailable'));
+        }
+        return isFirefox
+          ? raw.identity.launchWebAuthFlow(details)
+          : wrapCallback(raw.identity.launchWebAuthFlow, raw.identity, details);
+      }
     }
   };
 

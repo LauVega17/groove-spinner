@@ -4,7 +4,15 @@
 import '../shared/browser_polyfill.js';
 import '../shared/constants.js';
 import '../shared/storage.js';
-import { searchYouTube, getUserPlaylists, getPlaylistItems } from './yt_api.js';
+import {
+  searchYouTube,
+  getUserPlaylists,
+  getPlaylistItems,
+  signInOAuth,
+  signOutOAuth,
+  getAuthStatus,
+  clearYouTubeCache
+} from './yt_api.js';
 
 const { ext, constants, storage } = globalThis.VYP;
 const { SESSION_KEYS, STORAGE_KEYS } = constants;
@@ -315,6 +323,23 @@ async function handleMessage(message, sender) {
         message.continuation ?? payload?.continuation ?? null,
         { forceRefresh: Boolean(message.forceRefresh ?? payload?.forceRefresh) }
       );
+    }
+
+    case 'AUTH_LOGIN': {
+      return signInOAuth();
+    }
+
+    case 'AUTH_LOGOUT': {
+      return signOutOAuth();
+    }
+
+    case 'AUTH_STATUS': {
+      return getAuthStatus();
+    }
+
+    case 'YT_CLEAR_CACHE': {
+      clearYouTubeCache();
+      return { ok: true };
     }
 
     case 'CLAIM_AUDIO_TAB': {

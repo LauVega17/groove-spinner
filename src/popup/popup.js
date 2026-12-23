@@ -16,11 +16,17 @@
   const excludeHostBtn = document.getElementById('excludeHostBtn');
   const popoutToggleBtn = document.getElementById('popoutToggleBtn');
   const centerBtn = document.getElementById('centerBtn');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const oauthClientInput = document.getElementById('oauthClientInput');
+  const saveApiBtn = document.getElementById('saveApiBtn');
+  const oauthBtn = document.getElementById('oauthBtn');
+  const apiStatus = document.getElementById('apiStatus');
   const themeBtns = Array.from(document.querySelectorAll('.seg-btn'));
 
   let currentHost = '';
   let settings = null;
   let playerState = null;
+  let isLoggedIn = false;
 
   function render() {
     enabledToggle.checked = Boolean(settings.enabled);
@@ -85,12 +91,24 @@
     popoutToggleBtn.textContent = playerState.mode === 'popout'
       ? 'Cerrar Modo Continuo'
       : 'Abrir Modo Continuo';
+
+    if (oauthBtn) {
+      oauthBtn.textContent = isLoggedIn ? 'Desconectar' : 'Conectar';
+    }
   }
 
   async function init() {
     const all = await storage.getAll();
     settings = all.settings;
     playerState = all.playerState;
+    if (apiKeyInput) apiKeyInput.value = all.apiConfig?.apiKey || '';
+    if (oauthClientInput) oauthClientInput.value = all.apiConfig?.oauthClientId || '';
+    try {
+      const auth = await ext.runtime.sendMessage({ type: 'AUTH_STATUS' });
+      isLoggedIn = Boolean(auth?.isLoggedIn);
+    } catch {
+      isLoggedIn = false;
+    }
 
     try {
       const tabs = await ext.tabs.query({ active: true, currentWindow: true });
@@ -167,6 +185,34 @@
         centerBtn.textContent = 'Centrar vinilo';
       }, 1200);
     });
+
+    if (saveApiBtn) {
+      saveApiBtn.addEventListener('click', async () => {
+        await storage.patchSection(STORAGE_KEYS.apiConfig, {
+          apiKey: (apiKeyInput?.value || '').trim(),
+          oauthClientId: (oauthClientInput?.value || '').trim()
+        });
+        await ext.runtime.sendMessage({ type: 'YT_CLEAR_CACHE' }).catch(() => {});
+        if (apiStatus) apiStatus.textContent = 'Credenciales guardadas localmente.';
+      });
+    }
+
+    if (oauthBtn) {
+      oauthBtn.addEventListener('click', async () => {
+        if (apiStatus) apiStatus.textContent = isLoggedIn ? 'Desconectando...' : 'Abriendo Google OAuth...';
+        const res = await ext.runtime.sendMessage({ type: isLoggedIn ? 'AUTH_LOGOUT' : 'AUTH_LOGIN' }).catch((e) => ({
+          ok: false,
+          error: e?.message || 'Error de autenticación.'
+        }));
+        isLoggedIn = Boolean(res?.isLoggedIn);
+        if (apiStatus) {
+          apiStatus.textContent = res?.ok
+            ? (isLoggedIn ? 'Cuenta conectada.' : 'Sesión desconectada.')
+            : (res?.error || 'No se pudo completar OAuth.');
+        }
+        render();
+      });
+    }
   }
 
   init().catch(() => {});

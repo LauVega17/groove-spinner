@@ -2871,6 +2871,18 @@
     }
 
     _describeYtError(errorCode, fallbackTitle) {
+      if (errorCode === 'missing-api-key') {
+        return {
+          title: 'Falta YouTube Data API key',
+          hint: 'Pegá una URL o ID de video/playlist, o configurá tu API key de Google Cloud desde el popup.'
+        };
+      }
+      if (errorCode === 'not-logged-in') {
+        return {
+          title: 'Cuenta no conectada',
+          hint: 'Conectá tu cuenta de Google en el popup (OAuth) para ver playlists privadas, o pegá una URL pública.'
+        };
+      }
       if (errorCode === 'offline') {
         return {
           title: 'Sin conexión',

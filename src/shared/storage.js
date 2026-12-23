@@ -8,6 +8,7 @@
     DEFAULT_PLAYER_STATE,
     DEFAULT_QUEUE_STATE,
     DEFAULT_SLEEP_TIMER,
+    DEFAULT_API_CONFIG,
     STORAGE_KEYS,
     LIMITS
   } = constants;
@@ -17,7 +18,8 @@
     [STORAGE_KEYS.ambientConfig]: DEFAULT_AMBIENT_CONFIG,
     [STORAGE_KEYS.playerState]: DEFAULT_PLAYER_STATE,
     [STORAGE_KEYS.queueState]: DEFAULT_QUEUE_STATE,
-    [STORAGE_KEYS.sleepTimer]: DEFAULT_SLEEP_TIMER
+    [STORAGE_KEYS.sleepTimer]: DEFAULT_SLEEP_TIMER,
+    [STORAGE_KEYS.apiConfig]: DEFAULT_API_CONFIG
   };
 
   function mergeWithDefaults(key, value) {

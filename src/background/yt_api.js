@@ -1,19 +1,18 @@
-// YouTube fetch layer running strictly in the background worker using browser cookies (no API key).
+// Official YouTube Data API v3 client (Store build — Etapa 10, Variante A).
+// Sin scraping de HTML, sin cookies de sesión y sin credenciales internas (InnerTube).
 
-import {
-  extractYtInitialData,
-  extractYtCfg,
-  detectLoggedIn,
-  parseUserPlaylists,
-  parsePlaylistItemsResponse,
-  parseSearchResults
-} from './yt_parsers.js';
+import '../shared/browser_polyfill.js';
+import '../shared/constants.js';
+import '../shared/storage.js';
 
-const BASE_HEADERS = {
-  'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8'
-};
+const { ext, constants, storage, utils } = globalThis.VYP;
+const { STORAGE_KEYS } = constants;
+const { sanitizeImageUrl } = utils;
 
-// Caché corto en memoria para evitar peticiones repetidas en la misma sesión.
+const API_BASE = 'https://www.googleapis.com/youtube/v3';
+const OAUTH_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
+
+// Caché corto en memoria para ahorrar cuota diaria de la API.
 const CACHE_TTL = {
   search: 90 * 1000,
   playlists: 60 * 1000,
@@ -22,9 +21,13 @@ const CACHE_TTL = {
 const MAX_SEARCH_CACHE = 30;
 const MAX_PLAYLIST_ITEMS_CACHE = 20;
 
-const searchCache = new Map(); // normalizedQuery -> { ts, value }
-const playlistItemsCache = new Map(); // playlistId -> { ts, value }
-let playlistsCacheEntry = null; // { ts, value }
+const searchCache = new Map();
+const playlistItemsCache = new Map();
+let playlistsCacheEntry = null;
+
+// Token OAuth en memoria (no se persiste en storage.local).
+let oauthToken = null;
+let oauthExpiresAt = 0;
 
 function getFresh(map, key, ttlMs) {
   const entry = map.get(key);
@@ -51,18 +54,67 @@ export function clearYouTubeCache() {
   playlistsCacheEntry = null;
 }
 
-// Lightweight cache for InnerTube credentials discovered during fetches.
-const cfgCache = {
-  apiKey: null,
-  clientVersion: '2.20250101.00.00',
-  visitorData: null
-};
+function hasValidToken() {
+  return Boolean(oauthToken && Date.now() < oauthExpiresAt - 30000);
+}
 
-function updateCfg(cfg) {
-  if (!cfg) return;
-  if (cfg.apiKey) cfgCache.apiKey = cfg.apiKey;
-  if (cfg.clientVersion) cfgCache.clientVersion = cfg.clientVersion;
-  if (cfg.visitorData) cfgCache.visitorData = cfg.visitorData;
+export function getAuthStatus() {
+  return { isLoggedIn: hasValidToken() };
+}
+
+export async function signOutOAuth() {
+  oauthToken = null;
+  oauthExpiresAt = 0;
+  playlistsCacheEntry = null;
+  return { ok: true, isLoggedIn: false };
+}
+
+export async function signInOAuth() {
+  const cfg = await storage.getSection(STORAGE_KEYS.apiConfig);
+  const clientId = String(cfg?.oauthClientId || '').trim();
+  if (!clientId) {
+    return {
+      ok: false,
+      isLoggedIn: false,
+      errorCode: 'missing-oauth',
+      error: 'Configurá tu OAuth Client ID en el popup para conectar tu cuenta.'
+    };
+  }
+  const redirectUri = ext.identity.getRedirectURL('oauth2');
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('response_type', 'token');
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('scope', OAUTH_SCOPE);
+  authUrl.searchParams.set('prompt', 'consent');
+
+  try {
+    const responseUrl = await ext.identity.launchWebAuthFlow({
+      url: authUrl.toString(),
+      interactive: true
+    });
+    if (!responseUrl) {
+      throw new Error('Autenticación cancelada.');
+    }
+    const hash = responseUrl.includes('#') ? responseUrl.split('#')[1] : '';
+    const params = new URLSearchParams(hash);
+    const token = params.get('access_token');
+    const expiresIn = Number(params.get('expires_in')) || 3600;
+    if (!token) {
+      throw new Error('Google no devolvió un token de acceso válido.');
+    }
+    oauthToken = token;
+    oauthExpiresAt = Date.now() + expiresIn * 1000;
+    playlistsCacheEntry = null;
+    return { ok: true, isLoggedIn: true };
+  } catch (err) {
+    return {
+      ok: false,
+      isLoggedIn: false,
+      errorCode: 'oauth-failed',
+      error: err?.message || 'No se pudo iniciar sesión con Google.'
+    };
+  }
 }
 
 function classifyError(err, fallbackMsg) {
@@ -79,13 +131,7 @@ function classifyError(err, fallbackMsg) {
   if (/failed to fetch|networkerror|load failed|err_internet|err_name_not_resolved/i.test(msg)) {
     return {
       errorCode: 'offline',
-      error: 'No se pudo conectar con YouTube. Revisá tu conexión y reintentá.'
-    };
-  }
-  if (/HTTP\s+\d{3}/i.test(msg)) {
-    return {
-      errorCode: 'http',
-      error: msg
+      error: 'No se pudo conectar con YouTube Data API. Revisá tu conexión.'
     };
   }
   return {
@@ -94,64 +140,99 @@ function classifyError(err, fallbackMsg) {
   };
 }
 
-async function fetchHtml(url) {
-  const response = await fetch(url, {
-    method: 'GET',
-    credentials: 'include',
-    headers: BASE_HEADERS
-  });
-  if (!response.ok) {
-    const err = new Error(`YouTube respondió HTTP ${response.status}. Intentá de nuevo en unos segundos.`);
-    err.errorCode = 'http';
-    throw err;
+function pickApiThumbnail(thumbnails, fallbackVideoId = '') {
+  const t = thumbnails || {};
+  const candidate = t.maxres?.url || t.standard?.url || t.high?.url || t.medium?.url || t.default?.url || '';
+  const safe = sanitizeImageUrl(candidate);
+  if (safe) return safe;
+  if (fallbackVideoId) {
+    return `https://i.ytimg.com/vi/${encodeURIComponent(fallbackVideoId)}/hqdefault.jpg`;
   }
-  return response.text();
+  return '';
 }
 
-async function postInnerTube(endpoint, payload) {
-  if (!cfgCache.apiKey) {
-    const err = new Error('Falta INNERTUBE_API_KEY para consultar YouTube.');
-    err.errorCode = 'parse';
+function formatIsoDuration(iso) {
+  if (!iso || typeof iso !== 'string') return '';
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return '';
+  const hrs = Number(m[1] || 0);
+  const mins = Number(m[2] || 0);
+  const secs = Number(m[3] || 0);
+  if (hrs > 0) return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+async function callDataApi(endpoint, params = {}, { requireAuth = false } = {}) {
+  const cfg = await storage.getSection(STORAGE_KEYS.apiConfig);
+  const apiKey = String(cfg?.apiKey || '').trim();
+  const useAuth = hasValidToken();
+
+  if (requireAuth && !useAuth) {
+    const err = new Error('Conectá tu cuenta de Google en el popup para ver tus playlists privadas.');
+    err.errorCode = 'not-logged-in';
     throw err;
   }
-  const headers = {
-    ...BASE_HEADERS,
-    'Content-Type': 'application/json'
-  };
-  if (cfgCache.visitorData) {
-    headers['X-Goog-Visitor-Id'] = cfgCache.visitorData;
+  if (!useAuth && !apiKey) {
+    const err = new Error('Configurá una YouTube Data API v3 key en el popup, o pegá directamente una URL/ID de YouTube.');
+    err.errorCode = 'missing-api-key';
+    throw err;
   }
-  const body = {
-    context: {
-      client: {
-        clientName: 'WEB',
-        clientVersion: cfgCache.clientVersion,
-        hl: 'es',
-        gl: 'US'
-      }
-    },
-    ...payload
-  };
-  const res = await fetch(
-    `https://www.youtube.com/youtubei/v1/${endpoint}?key=${encodeURIComponent(cfgCache.apiKey)}`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      headers,
-      body: JSON.stringify(body)
-    }
-  );
+
+  const url = new URL(`${API_BASE}/${endpoint}`);
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+  }
+  const headers = {};
+  if (useAuth) {
+    headers.Authorization = `Bearer ${oauthToken}`;
+  } else {
+    url.searchParams.set('key', apiKey);
+  }
+
+  const res = await fetch(url.toString(), { method: 'GET', headers });
   if (!res.ok) {
-    const err = new Error(`YouTube respondió HTTP ${res.status} en InnerTube.`);
+    let apiMsg = '';
+    try {
+      const json = await res.json();
+      apiMsg = json?.error?.message || '';
+    } catch {
+      // Ignore parse errors.
+    }
+    if (res.status === 401) {
+      oauthToken = null;
+      oauthExpiresAt = 0;
+      const err = new Error('La sesión OAuth venció. Volvé a conectar tu cuenta en el popup.');
+      err.errorCode = 'not-logged-in';
+      throw err;
+    }
+    const err = new Error(apiMsg ? `YouTube API (${res.status}): ${apiMsg}` : `YouTube API respondió HTTP ${res.status}.`);
     err.errorCode = 'http';
     throw err;
   }
   return res.json();
 }
 
-async function searchViaInnerTube(query) {
-  const json = await postInnerTube('search', { query });
-  return parseSearchResults(json, 20);
+// Consulta contentDetails + status para obtener duración y verificar "Made for Kids" / embeddable (Etapa 10b).
+async function fetchVideoMetadata(videoIds) {
+  const unique = Array.from(new Set(videoIds.filter(Boolean))).slice(0, 50);
+  if (unique.length === 0) return new Map();
+  try {
+    const data = await callDataApi('videos', {
+      part: 'contentDetails,status',
+      id: unique.join(',')
+    });
+    const map = new Map();
+    for (const item of data.items || []) {
+      map.set(item.id, {
+        durationText: formatIsoDuration(item.contentDetails?.duration || ''),
+        embeddable: item.status?.embeddable !== false,
+        madeForKids: Boolean(item.status?.madeForKids)
+      });
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
 }
 
 export async function searchYouTube(query, { forceRefresh = false } = {}) {
@@ -165,137 +246,125 @@ export async function searchYouTube(query, { forceRefresh = false } = {}) {
   }
 
   try {
-    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
-    const html = await fetchHtml(url);
-    updateCfg(extractYtCfg(html));
-    const initialData = extractYtInitialData(html);
+    const data = await callDataApi('search', {
+      part: 'snippet',
+      type: 'video',
+      videoEmbeddable: 'true',
+      maxResults: 20,
+      q
+    });
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const videoIds = rawItems.map((it) => it.id?.videoId).filter(Boolean);
+    const metaMap = await fetchVideoMetadata(videoIds);
 
-    if (initialData) {
-      const results = parseSearchResults(initialData, 20);
-      if (results.length > 0) {
-        const value = { results, source: 'html' };
-        setBounded(searchCache, cacheKey, value, MAX_SEARCH_CACHE);
-        return value;
-      }
+    const results = [];
+    for (const it of rawItems) {
+      const videoId = it.id?.videoId;
+      if (!videoId) continue;
+      const meta = metaMap.get(videoId);
+      if (meta && (!meta.embeddable || meta.madeForKids)) continue;
+      const sn = it.snippet || {};
+      results.push({
+        videoId,
+        title: sn.title || 'Sin título',
+        author: sn.channelTitle || '',
+        durationText: meta?.durationText || '',
+        thumbnailUrl: pickApiThumbnail(sn.thumbnails, videoId)
+      });
     }
 
-    // Fallback a InnerTube si ytInitialData falló o no devolvió resultados parseables.
-    if (cfgCache.apiKey) {
-      try {
-        const fallbackResults = await searchViaInnerTube(q);
-        const value = { results: fallbackResults, source: 'innertube' };
-        if (fallbackResults.length > 0) {
-          setBounded(searchCache, cacheKey, value, MAX_SEARCH_CACHE);
-        }
-        return value;
-      } catch (innerErr) {
-        if (!initialData) {
-          return { results: [], ...classifyError(innerErr, 'No se pudo leer la respuesta de búsqueda de YouTube.') };
-        }
-      }
-    }
-
-    if (!initialData) {
-      return {
-        results: [],
-        errorCode: 'parse',
-        error: 'Cambió el formato de búsqueda de YouTube o no se pudo leer la respuesta.'
-      };
-    }
-
-    return { results: [], source: 'html' };
+    const value = { results, source: 'data-api-v3' };
+    if (results.length > 0) setBounded(searchCache, cacheKey, value, MAX_SEARCH_CACHE);
+    return value;
   } catch (err) {
-    return { results: [], ...classifyError(err, 'Error de red al buscar en YouTube.') };
+    return { results: [], ...classifyError(err, 'Error al buscar en YouTube Data API v3.') };
   }
 }
 
 export async function getUserPlaylists({ forceRefresh = false } = {}) {
+  if (!hasValidToken()) {
+    return {
+      playlists: [],
+      isLoggedIn: false,
+      errorCode: 'not-logged-in',
+      error: 'Conectá tu cuenta de Google en el popup para listar tus playlists privadas, o pegá una URL/ID pública.'
+    };
+  }
   if (!forceRefresh && playlistsCacheEntry && Date.now() - playlistsCacheEntry.ts <= CACHE_TTL.playlists) {
     return { ...playlistsCacheEntry.value, cached: true };
   }
 
   try {
-    const html = await fetchHtml('https://www.youtube.com/feed/playlists');
-    updateCfg(extractYtCfg(html));
-    const initialData = extractYtInitialData(html);
-    if (!initialData) {
-      return {
-        playlists: [],
-        isLoggedIn: false,
-        errorCode: 'parse',
-        error: 'No se pudo leer el formato de tus playlists de YouTube.'
-      };
-    }
-    const isLoggedIn = detectLoggedIn(initialData, html);
-    const playlists = parseUserPlaylists(initialData);
-    const value = { playlists, isLoggedIn };
-    if (isLoggedIn || playlists.length > 0) {
-      playlistsCacheEntry = { ts: Date.now(), value };
-    }
+    const data = await callDataApi('playlists', {
+      part: 'snippet,contentDetails,status',
+      mine: 'true',
+      maxResults: 50
+    }, { requireAuth: true });
+    const playlists = (data.items || []).map((pl) => ({
+      playlistId: pl.id,
+      title: pl.snippet?.title || 'Playlist sin título',
+      author: pl.snippet?.channelTitle || '',
+      countText: typeof pl.contentDetails?.itemCount === 'number' ? `${pl.contentDetails.itemCount} videos` : '',
+      thumbnailUrl: pickApiThumbnail(pl.snippet?.thumbnails),
+      privacy: pl.status?.privacyStatus || ''
+    }));
+    const value = { playlists, isLoggedIn: true };
+    playlistsCacheEntry = { ts: Date.now(), value };
     return value;
   } catch (err) {
     return {
       playlists: [],
-      isLoggedIn: false,
-      ...classifyError(err, 'Error de red al obtener playlists.')
+      isLoggedIn: hasValidToken(),
+      ...classifyError(err, 'No se pudieron obtener tus playlists.')
     };
   }
 }
 
-export async function getPlaylistItems(playlistId, continuation = null, { forceRefresh = false } = {}) {
+export async function getPlaylistItems(playlistId, pageToken = null, { forceRefresh = false } = {}) {
   const id = String(playlistId || '').trim();
-  if (!id && !continuation) {
+  if (!id) {
     return { items: [], continuation: null, errorCode: 'unknown', error: 'ID de playlist inválido.' };
   }
-
-  if (!continuation && !forceRefresh) {
+  if (!pageToken && !forceRefresh) {
     const cached = getFresh(playlistItemsCache, id, CACHE_TTL.playlistItems);
     if (cached) return { ...cached, cached: true };
   }
 
   try {
-    if (continuation) {
-      // If we don't have an apiKey cached (e.g. SW restarted), fetch the playlist HTML header first.
-      if (!cfgCache.apiKey && id) {
-        const html = await fetchHtml(`https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`);
-        updateCfg(extractYtCfg(html));
-      }
-      if (!cfgCache.apiKey) {
-        return {
-          items: [],
-          continuation: null,
-          errorCode: 'parse',
-          error: 'Falta INNERTUBE_API_KEY para paginar la playlist.'
-        };
-      }
+    const data = await callDataApi('playlistItems', {
+      part: 'snippet,contentDetails,status',
+      playlistId: id,
+      maxResults: 50,
+      pageToken: pageToken || undefined
+    });
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const videoIds = rawItems.map((it) => it.contentDetails?.videoId || it.snippet?.resourceId?.videoId).filter(Boolean);
+    const metaMap = await fetchVideoMetadata(videoIds);
 
-      const json = await postInnerTube('browse', { continuation });
-      const parsed = parsePlaylistItemsResponse(json);
-      return {
-        items: parsed.items,
-        continuation: parsed.continuation || null,
-        playlistTitle: parsed.playlistTitle || ''
-      };
+    const items = [];
+    for (const it of rawItems) {
+      const videoId = it.contentDetails?.videoId || it.snippet?.resourceId?.videoId;
+      if (!videoId) continue;
+      const sn = it.snippet || {};
+      const meta = metaMap.get(videoId);
+      const privacy = it.status?.privacyStatus || '';
+      const isPlayable = privacy !== 'private' && (!meta || (meta.embeddable && !meta.madeForKids));
+      items.push({
+        videoId,
+        title: sn.title || 'Video sin título',
+        author: sn.videoOwnerChannelTitle || sn.channelTitle || '',
+        durationText: meta?.durationText || '',
+        thumbnailUrl: pickApiThumbnail(sn.thumbnails, videoId),
+        isPlayable
+      });
     }
 
-    const html = await fetchHtml(`https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`);
-    updateCfg(extractYtCfg(html));
-    const initialData = extractYtInitialData(html);
-    if (!initialData) {
-      return {
-        items: [],
-        continuation: null,
-        errorCode: 'parse',
-        error: 'No se pudo leer la playlist. Verificá que exista, tengas acceso o si cambió el formato.'
-      };
-    }
-    const parsed = parsePlaylistItemsResponse(initialData);
     const value = {
-      items: parsed.items,
-      continuation: parsed.continuation || null,
-      playlistTitle: parsed.playlistTitle || ''
+      items,
+      continuation: data.nextPageToken || null,
+      playlistTitle: ''
     };
-    if (value.items.length > 0) {
+    if (!pageToken && items.length > 0) {
       setBounded(playlistItemsCache, id, value, MAX_PLAYLIST_ITEMS_CACHE);
     }
     return value;

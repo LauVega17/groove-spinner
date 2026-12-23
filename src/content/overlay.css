@@ -706,8 +706,9 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  height: 100%;
-  width: 177.78%;
+  /* Etapa 10b: respetar el viewport mínimo de 200px de alto (356×200 en 16:9). */
+  height: max(100%, 200px);
+  width: max(177.78%, 356px);
   border: 0;
   transform: translate(-50%, -50%) scale(var(--video-zoom));
   pointer-events: none;

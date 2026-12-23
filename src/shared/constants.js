@@ -100,6 +100,12 @@
     endsAt: null // timestamp ms cuando step es numérico
   });
 
+  // Etapa 10 (Store build): credenciales oficiales opcionales (cero claves hardcodeadas).
+  const DEFAULT_API_CONFIG = Object.freeze({
+    apiKey: '',
+    oauthClientId: ''
+  });
+
   // Etapa 3.5: el frame muestreado ahora se usa como IMAGEN (proyección de video), no sólo
   // como fuente de estadísticas, así que la resolución subió (antes 24×14 / 48×27 / 96×54).
   const AMBIENT_RESOLUTIONS = Object.freeze({
@@ -229,7 +235,8 @@
     ambientConfig: 'ambientConfig',
     playerState: 'playerState',
     queueState: 'queueState',
-    sleepTimer: 'sleepTimer'
+    sleepTimer: 'sleepTimer',
+    apiConfig: 'apiConfig'
   });
 
   function clamp(value, min, max, fallback = min) {
@@ -312,7 +319,9 @@
       modestbranding: '1',
       rel: '0',
       playsinline: '1',
-      iv_load_policy: '3'
+      iv_load_policy: '3',
+      // Marcador para acotar las reglas DNR únicamente a los iframes de esta extensión.
+      vyp: '1'
     });
     // Sin autoplay=1 el embed queda "cued": el <video> no tiene fuente y video.play() no hace nada.
     if (autoplay) params.set('autoplay', '1');
@@ -328,6 +337,7 @@
     DEFAULT_PLAYER_STATE,
     DEFAULT_QUEUE_STATE,
     DEFAULT_SLEEP_TIMER,
+    DEFAULT_API_CONFIG,
     AMBIENT_RESOLUTIONS,
     AMBIENT_LIGHT_SOURCES,
     AMBIENT_BLEND_MODES,

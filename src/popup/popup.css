@@ -128,7 +128,50 @@ body {
 }
 .btn.primary:hover { background: var(--accent-hover); }
 
-.foot { font-size: 10px; color: rgba(255, 255, 255, 0.45); text-align: center; }
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.foot-link {
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.foot-link:hover { color: #fff; }
+
+.api-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+.api-box summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  user-select: none;
+}
+.api-box[open] summary { color: #fff; margin-bottom: 8px; }
+.api-fields { display: flex; flex-direction: column; gap: 6px; }
+.api-label { font-size: 10px; color: var(--muted); }
+.api-input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 11px;
+}
+.api-status {
+  font-size: 10px;
+  color: var(--muted);
+  min-height: 12px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

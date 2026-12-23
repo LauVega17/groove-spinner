@@ -58,10 +58,26 @@
       <button id="excludeHostBtn" class="btn" type="button">Excluir este sitio</button>
       <button id="centerBtn" class="btn" type="button">Centrar vinilo</button>
     </div>
+
+    <details class="api-box" id="apiBox">
+      <summary>YouTube Data API v3 (OAuth opcional)</summary>
+      <div class="api-fields">
+        <label class="api-label" for="apiKeyInput">API Key</label>
+        <input id="apiKeyInput" class="api-input" type="password" autocomplete="off" placeholder="AIza..." />
+        <label class="api-label" for="oauthClientInput">OAuth Client ID</label>
+        <input id="oauthClientInput" class="api-input" type="text" autocomplete="off" placeholder="...apps.googleusercontent.com" />
+        <div class="btn-row">
+          <button id="saveApiBtn" class="btn" type="button">Guardar</button>
+          <button id="oauthBtn" class="btn primary" type="button">Conectar</button>
+        </div>
+        <div id="apiStatus" class="api-status" aria-live="polite"></div>
+      </div>
+    </details>
   </section>
 
   <footer class="foot">
-    <span>Manifest V3 · Sin API keys</span>
+    <span>Store build · No afiliada a YouTube/Google</span>
+    <a class="foot-link" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidad Google</a>
   </footer>
 
   <script src="../shared/browser_polyfill.js"></script>

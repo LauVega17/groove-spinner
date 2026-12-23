@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vinyl YouTube Player",
   "version": "1.0.0",
-  "description": "Disco de vinilo giratorio flotante con video real de YouTube recortado en círculo, playlists privadas sin API key, buscador, Ambient Light en tiempo real y Modo Continuo.",
+  "description": "Disco de vinilo giratorio flotante con reproductor embebido de YouTube, Ambient Light en tiempo real, Modo Continuo y YouTube Data API v3 opcional.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",
@@ -23,9 +23,11 @@
     "storage",
     "tabs",
     "windows",
+    "identity",
     "declarativeNetRequest"
   ],
   "host_permissions": [
+    "https://www.googleapis.com/*",
     "*://*.youtube.com/*",
     "*://*.youtube-nocookie.com/*",
     "*://*.ytimg.com/*"
@@ -76,7 +78,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/popout/*",
         "src/content/overlay.css",
         "assets/icons/*"
       ],
