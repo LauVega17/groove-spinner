@@ -84,6 +84,47 @@
       gap: 8px;
     }
     .banner.hidden { display: none; }
+
+    /* Tema Lain (Etapa 8) */
+    body[data-theme="lain"] {
+      background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 3px),
+        #050808;
+      color: #e2e9db;
+      font-family: 'MS Gothic', 'Osaka-Mono', 'Courier New', ui-monospace, monospace;
+    }
+    body[data-theme="lain"] .topbar {
+      background: #050808;
+      border-bottom-color: #8fd3c7;
+    }
+    body[data-theme="lain"] .title {
+      text-transform: lowercase;
+      letter-spacing: 0.06em;
+      text-shadow: 1px 0 rgba(255, 40, 70, 0.5), -1px 0 rgba(80, 255, 230, 0.3);
+    }
+    body[data-theme="lain"] button {
+      border-radius: 0;
+      border-color: #8fd3c7;
+      background: #000;
+      color: #8fd3c7;
+    }
+    body[data-theme="lain"] button:hover {
+      background: #8fd3c7;
+      color: #050808;
+    }
+    body[data-theme="lain"] button.primary {
+      background: #d4203d;
+      border-color: #ff4a63;
+      color: #fff;
+    }
+    body[data-theme="lain"] .banner {
+      border-radius: 0;
+      border-color: #8fd3c7;
+      background: #050808;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>

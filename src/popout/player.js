@@ -29,6 +29,19 @@
   let workCanvas = document.createElement('canvas');
   let workCtx = workCanvas.getContext('2d');
 
+  function applyTheme(theme) {
+    document.body.dataset.theme = theme === 'lain' ? 'lain' : 'vinyl';
+  }
+
+  storage.getSection(STORAGE_KEYS.settings)
+    .then((s) => applyTheme(s?.theme))
+    .catch(() => applyTheme('vinyl'));
+  storage.subscribe((changes) => {
+    if (changes[STORAGE_KEYS.settings]?.newValue) {
+      applyTheme(changes[STORAGE_KEYS.settings].newValue.theme);
+    }
+  });
+
   function connectRelay() {
     try {
       relayPort = ext.runtime.connect({ name: 'ambient-relay' });

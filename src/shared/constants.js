@@ -189,6 +189,29 @@
         smoothing: 0.66,
         layers: { far: true, near: true, rim: true, sleeve: true, sweep: true }
       }
+    },
+    wired: {
+      label: 'Wired',
+      config: {
+        ...DEFAULT_AMBIENT_CONFIG,
+        preset: 'wired',
+        mode: 'cinema-veil',
+        lightSource: 'video',
+        blendMode: 'screen',
+        intensity: 0.72,
+        radiusPct: 120,
+        rotationCoupling: 0.18,
+        sceneSensitivity: 0.75,
+        lightsOut: true,
+        dither: true,
+        brightness: 104,
+        saturation: 165,
+        contrast: 124,
+        fps: 20,
+        sampleResolution: 'medium',
+        smoothing: 0.62,
+        layers: { far: true, near: true, rim: true, sleeve: true, sweep: false }
+      }
     }
   });
 
