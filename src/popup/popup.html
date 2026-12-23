@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinyl YouTube Player</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="head">
+    <img src="../../assets/icons/icon32.png" alt="" class="logo" />
+    <div class="head-text">
+      <div class="name">Vinyl YouTube Player</div>
+      <div class="sub"><span class="dot" id="statusDot" aria-hidden="true"></span><span id="statusSub">Listo</span></div>
+    </div>
+  </header>
+
+  <section class="now" id="nowPlaying" aria-live="polite">
+    <div class="now-thumb">
+      <img id="nowThumb" alt="" hidden />
+      <span class="now-thumb-ph" id="nowThumbPh" aria-hidden="true">♪</span>
+    </div>
+    <div class="now-text">
+      <div class="now-title" id="nowTitle">Sin tema activo</div>
+      <div class="now-author" id="nowAuthor">Abrí el buscador o playlists en el sobre</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <label class="toggle-row" for="enabledToggle">
+      <span>Habilitar overlay</span>
+      <span class="switch">
+        <input type="checkbox" id="enabledToggle" role="switch" />
+        <span class="slider" aria-hidden="true"></span>
+      </span>
+    </label>
+
+    <button id="hideOnlyBtn" class="btn" type="button" title="Oculta el vinilo y el ambient, pero deja la música sonando.">Sólo ocultar (seguir sonando)</button>
+
+    <label class="toggle-row" for="tonearmToggle">
+      <span>Mostrar brazo</span>
+      <span class="switch">
+        <input type="checkbox" id="tonearmToggle" role="switch" />
+        <span class="slider" aria-hidden="true"></span>
+      </span>
+    </label>
+
+    <div class="theme-row" role="group" aria-label="Estética">
+      <span class="theme-label">Estética</span>
+      <div class="seg">
+        <button type="button" class="seg-btn" id="themeVinyl" data-theme="vinyl" aria-pressed="true">Vinilo</button>
+        <button type="button" class="seg-btn" id="themeLain" data-theme="lain" aria-pressed="false">Lain</button>
+      </div>
+    </div>
+
+    <button id="popoutToggleBtn" class="btn primary" type="button">Abrir Modo Continuo</button>
+    <div class="btn-row">
+      <button id="excludeHostBtn" class="btn" type="button">Excluir este sitio</button>
+      <button id="centerBtn" class="btn" type="button">Centrar vinilo</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Manifest V3 · Sin API keys</span>
+  </footer>
+
+  <script src="../shared/browser_polyfill.js"></script>
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

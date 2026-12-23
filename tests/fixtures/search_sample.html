@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>YouTube Fixture</title>
+  <script>
+    ytcfg.set({
+      "INNERTUBE_API_KEY": "AIzaSyTEST_KEY_123456",
+      "INNERTUBE_CLIENT_VERSION": "2.20261201.00.00",
+      "VISITOR_DATA": "CgtTEST_VISITOR",
+      "LOGGED_IN": true
+    });
+  </script>
+</head>
+<body>
+  <script>
+    var ytInitialData = {
+      "contents": {
+        "twoColumnSearchResultsRenderer": {
+          "primaryContents": {
+            "sectionListRenderer": {
+              "contents": [
+                {
+                  "itemSectionRenderer": {
+                    "contents": [
+                      {
+                        "videoRenderer": {
+                          "videoId": "abcDEF12345",
+                          "title": { "runs": [{ "text": "Tema de Prueba 1" }] },
+                          "ownerText": { "runs": [{ "text": "Artista Uno" }] },
+                          "lengthText": { "simpleText": "3:45" },
+                          "thumbnail": {
+                            "thumbnails": [
+                              { "url": "https://i.ytimg.com/vi/abcDEF12345/default.jpg", "width": 120 },
+                              { "url": "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg", "width": 480 }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "videoRenderer": {
+                          "videoId": "abcDEF12345",
+                          "title": { "simpleText": "Duplicado que se debe ignorar" }
+                        }
+                      },
+                      {
+                        "videoRenderer": {
+                          "videoId": "xyz98765432",
+                          "title": { "simpleText": "Tema con thumbnail inválido" },
+                          "shortBylineText": { "simpleText": "Artista Dos" },
+                          "lengthText": { "simpleText": "4:10" },
+                          "thumbnail": {
+                            "thumbnails": [
+                              { "url": "https://evilytimg.com/bad.jpg", "width": 800 }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "playlistVideoRenderer": {
+              "videoId": "vid00000003",
+              "title": { "simpleText": "Pista Tres (Página 2)" },
+              "longBylineText": { "runs": [{ "text": "Banda C" }] },
+              "lengthText": { "simpleText": "5:12" }
+            }
+          },
+          {
+            "continuationItemRenderer": {
+              "continuationEndpoint": {
+                "commandExecutorCommand": {
+                  "commands": [
+                    {
+                      "continuationCommand": {
+                        "token": "TOKEN_PAGE_3"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

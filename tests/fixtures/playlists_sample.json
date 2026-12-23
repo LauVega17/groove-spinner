@@ -1,0 +1,69 @@
+{
+  "topbar": {
+    "desktopTopbarRenderer": {
+      "topbarButtons": [
+        { "topbarMenuButtonRenderer": { "avatar": { "thumbnails": [] } } }
+      ]
+    }
+  },
+  "contents": {
+    "items": [
+      {
+        "playlistRenderer": {
+          "playlistId": "PLclassic12345",
+          "title": { "simpleText": "Clásicos Nocturnos" },
+          "shortBylineText": { "runs": [{ "text": "Lau" }] },
+          "videoCountShortText": { "simpleText": "12" },
+          "thumbnail": {
+            "thumbnails": [
+              { "url": "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg", "width": 480 }
+            ]
+          }
+        }
+      },
+      {
+        "lockupViewModel": {
+          "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+          "contentId": "PLmodern67890",
+          "metadata": {
+            "lockupMetadataViewModel": {
+              "title": { "content": "Wired OST" },
+              "metadata": {
+                "contentMetadataViewModel": {
+                  "metadataRows": [
+                    {
+                      "metadataParts": [
+                        { "text": { "content": "Privada" } },
+                        { "text": { "content": "24 videos" } },
+                        { "text": { "content": "Canal X" } }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "contentImage": {
+            "collectionThumbnailViewModel": {
+              "primaryThumbnail": {
+                "thumbnailViewModel": {
+                  "image": {
+                    "sources": [
+                      { "url": "https://lh3.googleusercontent.com/test=w480", "width": 480 }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "playlistRenderer": {
+          "playlistId": "PLclassic12345",
+          "title": { "simpleText": "Duplicada" }
+        }
+      }
+    ]
+  }
+}

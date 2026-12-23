@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "playlistMetadataRenderer": {
+      "title": "Mix de Prueba"
+    }
+  },
+  "contents": {
+    "playlistVideoListRenderer": {
+      "contents": [
+        {
+          "playlistVideoRenderer": {
+            "videoId": "vid00000001",
+            "title": { "runs": [{ "text": "Pista Uno" }] },
+            "shortBylineText": { "simpleText": "Banda A" },
+            "lengthText": { "simpleText": "2:30" },
+            "isPlayable": true,
+            "thumbnail": {
+              "thumbnails": [
+                { "url": "https://i.ytimg.com/vi/vid00000001/hqdefault.jpg", "width": 480 }
+              ]
+            }
+          }
+        },
+        {
+          "playlistVideoRenderer": {
+            "videoId": "vid00000002",
+            "title": { "simpleText": "Pista No Reproducible" },
+            "shortBylineText": { "simpleText": "Banda B" },
+            "lengthText": { "simpleText": "3:00" },
+            "isPlayable": false
+          }
+        },
+        {
+          "continuationItemRenderer": {
+            "continuationEndpoint": {
+              "continuationCommand": {
+                "token": "TOKEN_PAGE_2"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

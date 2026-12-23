@@ -1,0 +1,173 @@
+(() => {
+  'use strict';
+
+  const { ext, constants, storage } = globalThis.VYP;
+  const { STORAGE_KEYS } = constants;
+
+  const statusSub = document.getElementById('statusSub');
+  const statusDot = document.getElementById('statusDot');
+  const nowThumb = document.getElementById('nowThumb');
+  const nowThumbPh = document.getElementById('nowThumbPh');
+  const nowTitle = document.getElementById('nowTitle');
+  const nowAuthor = document.getElementById('nowAuthor');
+  const enabledToggle = document.getElementById('enabledToggle');
+  const tonearmToggle = document.getElementById('tonearmToggle');
+  const hideOnlyBtn = document.getElementById('hideOnlyBtn');
+  const excludeHostBtn = document.getElementById('excludeHostBtn');
+  const popoutToggleBtn = document.getElementById('popoutToggleBtn');
+  const centerBtn = document.getElementById('centerBtn');
+  const themeBtns = Array.from(document.querySelectorAll('.seg-btn'));
+
+  let currentHost = '';
+  let settings = null;
+  let playerState = null;
+
+  function render() {
+    enabledToggle.checked = Boolean(settings.enabled);
+    if (tonearmToggle) tonearmToggle.checked = settings.showTonearm !== false;
+    const isHiddenOnly = Boolean(settings.hiddenOnly);
+    if (tonearmToggle) {
+      tonearmToggle.addEventListener('change', async () => {
+        settings = await storage.patchSection(STORAGE_KEYS.settings, { showTonearm: tonearmToggle.checked });
+        render();
+      });
+    }
+
+    if (hideOnlyBtn) {
+      hideOnlyBtn.disabled = !settings.enabled;
+      hideOnlyBtn.textContent = isHiddenOnly ? 'Mostrar vinilo' : 'Sólo ocultar (seguir sonando)';
+      hideOnlyBtn.setAttribute('aria-pressed', String(isHiddenOnly));
+    }
+    const theme = settings.theme === 'lain' ? 'lain' : 'vinyl';
+    document.body.dataset.theme = theme;
+    for (const b of themeBtns) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
+    if (!currentHost) {
+      statusSub.textContent = 'Abrí una web http/https (no chrome://)';
+    } else if (playerState.mode === 'popout') {
+      statusSub.textContent = 'Modo Continuo activo';
+    } else if (!settings.enabled) {
+      statusSub.textContent = 'Deshabilitado';
+    } else if (isHiddenOnly) {
+      statusSub.textContent = 'Oculto (audio activo)';
+    } else {
+      statusSub.textContent = 'Activo · Recargá (F5) si no aparece';
+    }
+
+    nowTitle.textContent = playerState.title || (playerState.videoId ? `Video ${playerState.videoId}` : 'Sin tema activo');
+    nowAuthor.textContent = playerState.author || (playerState.paused ? 'Pausado' : 'Reproduciendo');
+
+    const thumb = playerState.thumbnailUrl || '';
+    if (thumb) {
+      if (nowThumb.src !== thumb) nowThumb.src = thumb;
+      nowThumb.hidden = false;
+      nowThumbPh.hidden = true;
+    } else {
+      nowThumb.hidden = true;
+      nowThumbPh.hidden = false;
+    }
+
+    statusDot.className = 'dot' + (
+      playerState.mode === 'popout' ? ' popout' : (currentHost && settings.enabled ? ' on' : '')
+    );
+
+    if (!currentHost) {
+      excludeHostBtn.disabled = true;
+      excludeHostBtn.textContent = 'No excluible';
+    } else {
+      excludeHostBtn.disabled = false;
+      const excluded = (settings.excludedHosts || []).includes(currentHost);
+      excludeHostBtn.textContent = excluded
+        ? 'Permitir sitio'
+        : 'Excluir sitio';
+      excludeHostBtn.title = currentHost;
+    }
+
+    popoutToggleBtn.textContent = playerState.mode === 'popout'
+      ? 'Cerrar Modo Continuo'
+      : 'Abrir Modo Continuo';
+  }
+
+  async function init() {
+    const all = await storage.getAll();
+    settings = all.settings;
+    playerState = all.playerState;
+
+    try {
+      const tabs = await ext.tabs.query({ active: true, currentWindow: true });
+      const url = tabs?.[0]?.url || '';
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        currentHost = new URL(url).hostname.toLowerCase();
+      }
+    } catch {
+      currentHost = '';
+    }
+
+    render();
+
+    for (const b of themeBtns) {
+      b.addEventListener('click', async () => {
+        settings = await storage.patchSection(STORAGE_KEYS.settings, { theme: b.dataset.theme });
+        render();
+      });
+    }
+
+    enabledToggle.addEventListener('change', async () => {
+      const patch = { enabled: enabledToggle.checked };
+      if (enabledToggle.checked) patch.hiddenOnly = false;
+      settings = await storage.patchSection(STORAGE_KEYS.settings, patch);
+      render();
+    });
+
+    if (tonearmToggle) {
+      tonearmToggle.addEventListener('change', async () => {
+        settings = await storage.patchSection(STORAGE_KEYS.settings, { showTonearm: tonearmToggle.checked });
+        render();
+      });
+    }
+
+    if (hideOnlyBtn) {
+      hideOnlyBtn.addEventListener('click', async () => {
+        settings = await storage.patchSection(STORAGE_KEYS.settings, { hiddenOnly: !settings.hiddenOnly });
+        render();
+      });
+    }
+
+    excludeHostBtn.addEventListener('click', async () => {
+      if (!currentHost) return;
+      const list = new Set((settings.excludedHosts || []).map((h) => String(h).toLowerCase()));
+      if (list.has(currentHost)) list.delete(currentHost);
+      else list.add(currentHost);
+      settings = await storage.patchSection(STORAGE_KEYS.settings, { excludedHosts: Array.from(list) });
+      render();
+    });
+
+    popoutToggleBtn.addEventListener('click', async () => {
+      if (playerState.mode === 'popout') {
+        await ext.runtime.sendMessage({ type: 'POPOUT_CLOSE', restoreEmbedded: true });
+        playerState = { ...playerState, mode: 'embedded' };
+      } else {
+        await ext.runtime.sendMessage({
+          type: 'POPOUT_OPEN',
+          payload: {
+            videoId: playerState.videoId,
+            playlistId: playerState.playlistId,
+            currentTime: playerState.currentTime,
+            forceNativeWatch: false
+          }
+        });
+        playerState = { ...playerState, mode: 'popout' };
+      }
+      render();
+    });
+
+    centerBtn.addEventListener('click', async () => {
+      settings = await storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: 50 });
+      centerBtn.textContent = '¡Centrado!';
+      setTimeout(() => {
+        centerBtn.textContent = 'Centrar vinilo';
+      }, 1200);
+    });
+  }
+
+  init().catch(() => {});
+})();

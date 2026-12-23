@@ -1,0 +1,25 @@
+# Chrome / extension build artifacts
+_metadata/
+*.zip
+*.crx
+*.pem
+*.xpi
+dist/
+
+# Debug logs & local scratch files
+Consola del bug1.txt
+*.log
+*.tmp
+
+# Node / dev tools
+node_modules/
+package-lock.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.env
+.env.*
