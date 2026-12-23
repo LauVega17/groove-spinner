@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Groove Spinner",
+  "default_locale": "es",
+  "name": "__MSG_extName__",
   "version": "1.0.0",
-  "description": "Disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real y temas visuales. Extensión no oficial, no afiliada a YouTube ni a Google.",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",
@@ -26,18 +27,18 @@
   "commands": {
     "toggle-playback": {
       "suggested_key": { "default": "Alt+Shift+P" },
-      "description": "Reproducir o pausar"
+      "description": "__MSG_cmdTogglePlayback__"
     },
     "toggle-ambient": {
       "suggested_key": { "default": "Alt+Shift+A" },
-      "description": "Encender o apagar Ambient Light"
+      "description": "__MSG_cmdToggleAmbient__"
     },
     "toggle-stow": {
       "suggested_key": { "default": "Alt+Shift+S" },
-      "description": "Guardar o sacar el disco del sobre"
+      "description": "__MSG_cmdToggleStow__"
     },
     "cycle-sleep": {
-      "description": "Ciclar temporizador para dormir"
+      "description": "__MSG_cmdCycleSleep__"
     }
   },
   "permissions": [

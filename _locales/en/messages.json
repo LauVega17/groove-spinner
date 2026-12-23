@@ -1,0 +1,50 @@
+{
+  "extName": {
+    "message": "Groove Spinner",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Floating spinning vinyl record with an interactive sleeve, animated tonearm, real-time Ambient Light and visual themes. Unofficial extension, not affiliated with YouTube or Google.",
+    "description": "Short description for stores"
+  },
+  "cmdTogglePlayback": {
+    "message": "Play or pause",
+    "description": "Global play/pause command"
+  },
+  "cmdToggleAmbient": {
+    "message": "Toggle Ambient Light",
+    "description": "Global ambient toggle command"
+  },
+  "cmdToggleStow": {
+    "message": "Stow or pull out the vinyl disc",
+    "description": "Global stow disc command"
+  },
+  "cmdCycleSleep": {
+    "message": "Cycle sleep timer",
+    "description": "Global sleep timer command"
+  },
+  "lightSourceVideo": {
+    "message": "Real video (projection)",
+    "description": "Video projection light source"
+  },
+  "lightSourceSectors": {
+    "message": "Sector colors (classic)",
+    "description": "Classic sector-based light source"
+  },
+  "resLow": {
+    "message": "Low (96×54)",
+    "description": "Low sampling resolution"
+  },
+  "resMedium": {
+    "message": "Medium (160×90)",
+    "description": "Medium sampling resolution"
+  },
+  "resHigh": {
+    "message": "High (224×126)",
+    "description": "High sampling resolution"
+  },
+  "disclaimer": {
+    "message": "Unofficial extension. Not affiliated with YouTube or Google. YouTube is a trademark of Google LLC.",
+    "description": "Non-affiliation disclaimer"
+  }
+}

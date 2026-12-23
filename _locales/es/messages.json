@@ -1,0 +1,50 @@
+{
+  "extName": {
+    "message": "Groove Spinner",
+    "description": "Nombre de la extensión"
+  },
+  "extDescription": {
+    "message": "Disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real y temas visuales. Extensión no oficial, no afiliada a YouTube ni a Google.",
+    "description": "Descripción corta para tiendas"
+  },
+  "cmdTogglePlayback": {
+    "message": "Reproducir o pausar",
+    "description": "Comando global play/pausa"
+  },
+  "cmdToggleAmbient": {
+    "message": "Encender o apagar Ambient Light",
+    "description": "Comando global ambient"
+  },
+  "cmdToggleStow": {
+    "message": "Guardar o sacar el disco del sobre",
+    "description": "Comando global guardar disco"
+  },
+  "cmdCycleSleep": {
+    "message": "Ciclar temporizador para dormir",
+    "description": "Comando global temporizador"
+  },
+  "lightSourceVideo": {
+    "message": "Video real (proyección)",
+    "description": "Fuente de luz por proyección de video"
+  },
+  "lightSourceSectors": {
+    "message": "Colores por sector (clásico)",
+    "description": "Fuente de luz clásica por sectores"
+  },
+  "resLow": {
+    "message": "Baja (96×54)",
+    "description": "Resolución baja de muestreo"
+  },
+  "resMedium": {
+    "message": "Media (160×90)",
+    "description": "Resolución media de muestreo"
+  },
+  "resHigh": {
+    "message": "Alta (224×126)",
+    "description": "Resolución alta de muestreo"
+  },
+  "disclaimer": {
+    "message": "Extensión no oficial. No afiliada a YouTube ni a Google. YouTube es marca de Google LLC.",
+    "description": "Aviso legal de no afiliación"
+  }
+}
