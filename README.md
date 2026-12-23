@@ -1,61 +1,36 @@
 # Groove Spinner
 
-Extensión de navegador (Manifest V3, Chrome y Firefox) que muestra un disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real, Modo Continuo (pop-out), temas visuales (`vinyl` / `lain`), temporizador para dormir y playlists locales.
+Extensión de navegador (Manifest V3, Chrome y Firefox) que muestra un disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real, Modo Continuo (pop-out), temas visuales (`vinyl` / `lain`), temporizador para dormir, página de opciones (`options_ui`) y playlists locales.
 
-> **Rama `store-build` (Etapa 10 — Variante A):** Sin scraping de HTML, sin cookies de sesión ni claves internas. Funciona sin API key (botón **Reproducir video de esta pestaña**, pegado de URL/ID con oEmbed público y playlists locales) y permite configurar **YouTube Data API v3 + OAuth** opcionalmente.
+> **Rama `store-build` (Etapas 6–14):** Sin scraping de HTML, sin cookies de sesión ni claves internas. Funciona sin API key (botón **Reproducir video de esta pestaña**, pegado de URL/ID con `oEmbed` público y playlists locales) y permite configurar **YouTube Data API v3 + OAuth** opcionalmente.
 
 > **Aviso de no afiliación:** Extensión no oficial. No afiliada a YouTube ni a Google. YouTube es marca de Google LLC.
 
 ## Funcionalidades incluidas
-- **Disco de vinilo flotante** con video real de YouTube recortado en círculo, velocidad/pitch ajustable y barra de progreso en anillo.
-- **Sobre desplegable** con controles, búsqueda, playlists, cola de reproducción (con soporte `+Cola` y contador en vivo) y opción de **guardar el disco** dentro del sobre.
-- **Ambient Light en tiempo real** con proyección del frame real del video (o modo clásico por sectores en OKLab), 4 modos (`vinyl-halo`, `overlay-screen`, `frame-glow`, `cinema-veil`), dithering anti-banding, luces apagadas, mezcla `screen` / `normal` y hasta 60 fps.
-- **Brazo del tocadiscos** escalable según tamaño del vinilo, con toggle **Mostrar brazo** en el popup.
+- **Disco de vinilo flotante** con sobre desplegable, video recortado en círculo (`≥ 356×200 px`), velocidad/pitch, barra de progreso en anillo y animación para guardar el disco.
+- **Ambient Light híbrido en tiempo real:** proyección del fotograma real (o modo clásico por sectores en OKLab), 4 modos, preset **Wired**, dithering, luces apagadas, mezcla `screen`/`normal`, escala adaptativa y hasta 60 fps.
+- **Brazo del tocadiscos** escalable según tamaño del vinilo, con switch **Mostrar brazo** en el popup y en Opciones.
 - **Temporizador para dormir** (15 / 30 / 60 min / fin del tema) con fade de volumen, atajo `T`, insignia clickeable en el sobre y persistencia entre pestañas.
-- **Modo Continuo (pop-out)** y sincronización multi-pestaña con un único escritor de estado (`service_worker.js`).
-- **Temas visuales:** `vinyl` y `lain`.
-- **Resiliencia:** caché corto en memoria, clasificación de errores con botón **Reintentar** y fallback a InnerTube en búsqueda.
+- **Página de opciones y respaldo:** códigos compartibles de Ambient Light (`GSL1:...`), exportación/importación JSON de ajustes/playlists y sitios excluidos.
+- **Modo Continuo (pop-out)** con tema `vinyl` / `lain` y sincronización multi-pestaña con un único escritor de estado.
+- **Atajos globales configurables (`commands`):** `Alt+Shift+P` (play/pausa), `Alt+Shift+A` (Ambient Light), `Alt+Shift+S` (guardar/sacar disco).
+- **Internacionalización:** `_locales/es` y `_locales/en` (`default_locale: "es"`).
 
 ## Instalación en modo desarrollador
+- **Chrome / Edge / Brave:** `chrome://extensions` → **Modo de desarrollador** → **Cargar descomprimida** (`manifest.json`).
+- **Firefox:** `about:debugging#/runtime/this-firefox` → **Cargar complemento temporal…** (`manifest.firefox.json`).
 
-### Chrome / Edge / Brave
-1. Abrí `chrome://extensions`.
-2. Activá **Modo de desarrollador**.
-3. Hacé clic en **Cargar descomprimida** y seleccioná la carpeta raíz de este repositorio (`manifest.json`).
-
-### Firefox
-1. Abrí `about:debugging#/runtime/this-firefox`.
-2. Hacé clic en **Cargar complemento temporal…**.
-3. Seleccioná `manifest.firefox.json`.
-
-## Tests y verificación
-- Parsers de YouTube (Node 22+, sin librerías externas):
-  ```bash
-  node tests/parsers.test.mjs
-  ```
-- Checklist manual antes de cada release: ver [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
-
-## Atajos de teclado
-- `Espacio` / `K`: reproducir o pausar
-- `M`: silenciar
-- `N` / `P`: siguiente / anterior
-- `←` / `→`: retroceder / avanzar 5 s (con `Shift`: 15 s)
-- `↑` / `↓`: subir / bajar volumen
-- `O`: mostrar / ocultar barra de opciones
-- `T`: ciclar temporizador para dormir
-- `Alt + Shift + A`: encender / apagar Ambient Light
-- `?`: anunciar lista de atajos
-- `Escape`: cerrar panel abierto
-
-## Estructura
-```text
-src/
-  background/   service_worker.js, yt_api.js, yt_parsers.js
-  content/      overlay.js, overlay.css, ambient_engine.js, yt_frame_bridge.js
-  popout/       player.html, player.js
-  popup/        popup.html, popup.css, popup.js
-  shared/       browser_polyfill.js, constants.js, storage.js
-rules/          dnr_youtube.json
-docs/           RELEASE_CHECKLIST.md
-tests/          parsers.test.mjs, fixtures/
+## Empaquetado para tiendas
+```bash
+python scripts/package.py
 ```
+Genera `dist/groove-spinner-chrome-1.0.0.zip` y `dist/groove-spinner-firefox-1.0.0.zip`.
+
+## Documentación
+- [Arquitectura y decisiones técnicas](docs/ARCHITECTURE.md)
+- [Configuración de Store build y Google Cloud](docs/STORE_CONFIG.md)
+- [Política de privacidad (es/en)](docs/PRIVACY.md)
+- [Justificación de permisos](docs/PERMISSIONS_JUSTIFICATION.md)
+- [Textos de ficha para tiendas (es/en)](docs/STORE_LISTING.md)
+- [Checklist manual de release](docs/RELEASE_CHECKLIST.md)
+- [Licencia MIT](LICENSE)

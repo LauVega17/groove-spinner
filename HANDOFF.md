@@ -1,7 +1,7 @@
 # HANDOFF — Vinyl YouTube Player
 
 > Documento de traspaso para continuar el desarrollo en otra sesión de IA sin perder contexto ni repetir trabajo ya hecho.
-> Última actualización: **Etapa 3.6 + 3.7 (opción D) completadas y confirmadas por Lau** (todos los bugs 1–7 corregidos, mezcla manual del ambient y tolerancia de 60 fps). Próximo paso: **Etapa 4 (Brazo y temporizador: pulido)**.
+> Última actualización: **Etapas 1–14 completadas en rama `store-build`** (Groove Spinner). `main` conserva el Portfolio build original. Ver `docs/ARCHITECTURE.md`, `docs/STORE_CONFIG.md`, `docs/PRIVACY.md`, `docs/STORE_LISTING.md` y `docs/RELEASE_CHECKLIST.md`. Pendientes para decisión de producto antes de publicar/ampliar: Etapa 7l (vinilo libre), Etapa 7n (imágenes propias), Etapa 15 (monetización) y reemplazo de `https://vinyl-player.app/` por dominio propio en `rules/dnr_youtube.json`.
 > Las pruebas manuales de las Etapas 2, 3, 3.5, 3.6 y 3.7 ya fueron confirmadas por el usuario como correctas.
 > Sin bugs abiertos conocidos al cierre de la Etapa 3.6. `LIMITS.maxFps` está en 60 en `constants.js`.
 > Las etapas pendientes se reordenaron/ajustaron tras la Etapa 3.5 (nueva Etapa 3.6; la Etapa 6 ahora incluye una **arquitectura de módulos** para el Ambient Light, el overlay y el bridge). Hay un smoke test en `tests/ambient_smoke.js`.
