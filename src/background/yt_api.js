@@ -54,6 +54,34 @@ export function clearYouTubeCache() {
   playlistsCacheEntry = null;
 }
 
+// Metadata básica vía oEmbed público oficial de YouTube (sin API key, sin cookies, sin scraping).
+export async function getVideoOEmbed(videoId) {
+  const id = String(videoId || '').trim();
+  const fallback = {
+    videoId: id,
+    title: `Video ${id}`,
+    author: 'YouTube',
+    thumbnailUrl: id ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : ''
+  };
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return fallback;
+  try {
+    const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`, {
+      method: 'GET'
+    });
+    if (!res.ok) return fallback;
+    const json = await res.json();
+    return {
+      videoId: id,
+      title: String(json?.title || fallback.title),
+      author: String(json?.author_name || fallback.author),
+      thumbnailUrl: sanitizeImageUrl(json?.thumbnail_url || '') || fallback.thumbnailUrl
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function hasValidToken() {
   return Boolean(oauthToken && Date.now() < oauthExpiresAt - 30000);
 }

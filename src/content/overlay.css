@@ -2041,6 +2041,30 @@
   margin-top: var(--vyp-space-3);
 }
 
+.vyp-local-pl-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vyp-space-2);
+  margin-bottom: var(--vyp-space-3);
+  padding-bottom: var(--vyp-space-3);
+  border-bottom: 1px solid var(--vyp-line);
+}
+
+.vyp-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vyp-text-2);
+}
+
+.vyp-local-pl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vyp-space-2);
+}
+
 .vyp-sleep-sleeve-badge {
   cursor: pointer;
   color: #fff;

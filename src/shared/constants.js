@@ -106,6 +106,9 @@
     oauthClientId: ''
   });
 
+  // Etapa 10 (Store build, corto plazo): playlists locales sin API key ni cuenta.
+  const DEFAULT_LOCAL_PLAYLISTS = Object.freeze([]);
+
   // Etapa 3.5: el frame muestreado ahora se usa como IMAGEN (proyección de video), no sólo
   // como fuente de estadísticas, así que la resolución subió (antes 24×14 / 48×27 / 96×54).
   const AMBIENT_RESOLUTIONS = Object.freeze({
@@ -236,7 +239,8 @@
     playerState: 'playerState',
     queueState: 'queueState',
     sleepTimer: 'sleepTimer',
-    apiConfig: 'apiConfig'
+    apiConfig: 'apiConfig',
+    localPlaylists: 'localPlaylists'
   });
 
   function clamp(value, min, max, fallback = min) {
@@ -338,6 +342,7 @@
     DEFAULT_QUEUE_STATE,
     DEFAULT_SLEEP_TIMER,
     DEFAULT_API_CONFIG,
+    DEFAULT_LOCAL_PLAYLISTS,
     AMBIENT_RESOLUTIONS,
     AMBIENT_LIGHT_SOURCES,
     AMBIENT_BLEND_MODES,

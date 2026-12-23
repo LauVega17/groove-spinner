@@ -15,6 +15,7 @@
   const hideOnlyBtn = document.getElementById('hideOnlyBtn');
   const excludeHostBtn = document.getElementById('excludeHostBtn');
   const popoutToggleBtn = document.getElementById('popoutToggleBtn');
+  const playCurrentTabBtn = document.getElementById('playCurrentTabBtn');
   const centerBtn = document.getElementById('centerBtn');
   const apiKeyInput = document.getElementById('apiKeyInput');
   const oauthClientInput = document.getElementById('oauthClientInput');
@@ -24,6 +25,8 @@
   const themeBtns = Array.from(document.querySelectorAll('.seg-btn'));
 
   let currentHost = '';
+  let currentTabId = null;
+  let currentTabVideoId = null;
   let settings = null;
   let playerState = null;
   let isLoggedIn = false;
@@ -95,6 +98,28 @@
     if (oauthBtn) {
       oauthBtn.textContent = isLoggedIn ? 'Desconectar' : 'Conectar';
     }
+    if (playCurrentTabBtn) {
+      playCurrentTabBtn.hidden = !currentTabVideoId;
+    }
+  }
+
+  function extractVideoIdFromUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return null;
+    try {
+      const u = new URL(rawUrl);
+      if (u.hostname === 'youtu.be') {
+        const seg = u.pathname.replace('/', '').trim();
+        return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : null;
+      }
+      if (!u.hostname.endsWith('youtube.com')) return null;
+      const v = u.searchParams.get('v');
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      const shorts = u.pathname.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
+      if (shorts) return shorts[1];
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   async function init() {
@@ -113,11 +138,15 @@
     try {
       const tabs = await ext.tabs.query({ active: true, currentWindow: true });
       const url = tabs?.[0]?.url || '';
+      currentTabId = typeof tabs?.[0]?.id === 'number' ? tabs[0].id : null;
+      currentTabVideoId = extractVideoIdFromUrl(url);
       if (url.startsWith('http://') || url.startsWith('https://')) {
         currentHost = new URL(url).hostname.toLowerCase();
       }
     } catch {
       currentHost = '';
+      currentTabId = null;
+      currentTabVideoId = null;
     }
 
     render();
@@ -177,6 +206,24 @@
       }
       render();
     });
+
+    if (playCurrentTabBtn) {
+      playCurrentTabBtn.addEventListener('click', async () => {
+        if (!currentTabId || !currentTabVideoId) return;
+        playCurrentTabBtn.disabled = true;
+        playCurrentTabBtn.textContent = 'Enviando al vinilo...';
+        try {
+          await ext.tabs.sendMessage(currentTabId, {
+            type: 'VYP_PLAY_DIRECT_VIDEO',
+            videoId: currentTabVideoId
+          });
+          window.close();
+        } catch {
+          playCurrentTabBtn.disabled = false;
+          playCurrentTabBtn.textContent = 'Recargá la pestaña (F5) y reintentá';
+        }
+      });
+    }
 
     centerBtn.addEventListener('click', async () => {
       settings = await storage.patchSection(STORAGE_KEYS.settings, { vinylSideY: 50 });

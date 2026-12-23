@@ -233,6 +233,8 @@
 
       this.playlistsCache = null;
       this.playlistsLoggedIn = false;
+      this.localPlaylists = [];
+      this.selectedLocalPlaylistId = null;
       this.selectedPlaylistId = null;
       this.selectedPlaylistTitle = '';
       this.playlistItems = [];
@@ -271,6 +273,7 @@
         this.ambientConfig = all.ambientConfig;
         this.playerState = all.playerState;
         this.queueState = all.queueState;
+        this.localPlaylists = Array.isArray(all.localPlaylists) ? all.localPlaylists : [];
         const incomingSleep = { ...DEFAULT_SLEEP_TIMER, ...(all.sleepTimer || {}) };
         if (incomingSleep.step !== null && incomingSleep.endsAt !== null && incomingSleep.endsAt <= Date.now()) {
           this._sleepState = { ...DEFAULT_SLEEP_TIMER };
@@ -321,6 +324,10 @@
           if (!msg || typeof msg !== 'object') return;
           if (msg.type === 'VYP_AUDIO_RELEASED') {
             this._handleAudioReleased(msg);
+            return;
+          }
+          if (msg.type === 'VYP_PLAY_DIRECT_VIDEO' && msg.videoId) {
+            this._playDirectVideo(msg.videoId);
             return;
           }
           if (msg.type === 'VYP_POPOUT_EVENT' && msg.event) {
@@ -2949,7 +2956,104 @@
       this._renderPlaylistView();
     }
 
+    async _playDirectVideo(videoId, sourceLabel = 'Directo') {
+      const id = String(videoId || '').trim();
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+      let track = {
+        videoId: id,
+        title: `Video ${id}`,
+        author: 'YouTube',
+        thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`
+      };
+      try {
+        const meta = await ext.runtime.sendMessage({ type: 'YT_OEMBED', videoId: id });
+        if (meta && meta.videoId) {
+          track = { ...track, ...meta };
+        }
+      } catch {
+        // Mantiene el fallback básico si oEmbed falla.
+      }
+      this._playTrack(track, [track], 0, sourceLabel);
+    }
+
+    _saveLocalPlaylists(nextList) {
+      const clean = Array.isArray(nextList) ? nextList : [];
+      this.localPlaylists = clean;
+      storage.setSection(STORAGE_KEYS.localPlaylists, clean).catch(() => {});
+    }
+
+    _createLocalPlaylist(rawTitle) {
+      const title = String(rawTitle || '').trim();
+      if (!title) return;
+      const id = `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      this._saveLocalPlaylists([{ id, title, items: [] }, ...this.localPlaylists]);
+      this._setPlaylistStatus(`Playlist local "${title}" creada.`);
+      this._renderPlaylistView();
+    }
+
+    _deleteLocalPlaylist(id) {
+      const next = this.localPlaylists.filter((p) => p.id !== id);
+      if (this.selectedLocalPlaylistId === id) {
+        this.selectedLocalPlaylistId = null;
+        this.playlistItems = [];
+      }
+      this._saveLocalPlaylists(next);
+      this._renderPlaylistView();
+    }
+
+    _addCurrentTrackToLocalPlaylist(id) {
+      const ps = this.playerState;
+      if (!ps || !ps.videoId) {
+        this._setPlaylistStatus('Reproducí un tema primero para guardarlo en la playlist.', true);
+        return;
+      }
+      const track = {
+        videoId: ps.videoId,
+        title: ps.title || `Video ${ps.videoId}`,
+        author: ps.author || 'YouTube',
+        thumbnailUrl: ps.thumbnailUrl || `https://i.ytimg.com/vi/${encodeURIComponent(ps.videoId)}/hqdefault.jpg`
+      };
+      const next = this.localPlaylists.map((p) => {
+        if (p.id !== id) return p;
+        const items = Array.isArray(p.items) ? p.items : [];
+        if (items.some((t) => t.videoId === track.videoId)) return p;
+        return { ...p, items: [...items, track] };
+      });
+      this._saveLocalPlaylists(next);
+      const target = next.find((p) => p.id === id);
+      this._setPlaylistStatus(`Guardado en "${target?.title || 'playlist local'}".`);
+      this._renderPlaylistView();
+    }
+
+    _removeTrackFromLocalPlaylist(plId, videoId) {
+      const next = this.localPlaylists.map((p) => {
+        if (p.id !== plId) return p;
+        const items = (Array.isArray(p.items) ? p.items : []).filter((t) => t.videoId !== videoId);
+        return { ...p, items };
+      });
+      this._saveLocalPlaylists(next);
+      if (this.selectedLocalPlaylistId === plId) {
+        const pl = next.find((p) => p.id === plId);
+        this.playlistItems = pl ? pl.items : [];
+      }
+      this._renderPlaylistView();
+    }
+
+    _openLocalPlaylist(pl) {
+      if (!pl) return;
+      this.selectedLocalPlaylistId = pl.id;
+      this.selectedPlaylistId = null;
+      this.selectedPlaylistTitle = pl.title;
+      this.playlistItems = Array.isArray(pl.items) ? [...pl.items] : [];
+      this.playlistContinuation = null;
+      this.playlistItemsError = null;
+      this._switchPlaylistTab('items');
+      this._setPlaylistStatus(`${pl.title} (${this.playlistItems.length} temas · local)`);
+      this._renderPlaylistView();
+    }
+
     async _openPlaylist(playlistId, title = '', forceRefresh = false) {
+      this.selectedLocalPlaylistId = null;
       this.selectedPlaylistId = playlistId;
       this.selectedPlaylistTitle = title || playlistId;
       this.playlistItems = [];
@@ -3072,6 +3176,73 @@
       this.plUI.loadMoreBtn.style.display = 'none';
 
       if (this.playlistTab === 'lists') {
+        // Bloque superior: playlists locales (funcionan sin API key ni cuenta).
+        const localBox = el('div', 'vyp-local-pl-box');
+        localBox.appendChild(el('div', 'vyp-section-label', 'Playlists locales (sin API key)'));
+        const createRow = el('div', 'vyp-row');
+        const newInput = el('input', 'vyp-input');
+        newInput.type = 'text';
+        newInput.placeholder = 'Nueva playlist local...';
+        newInput.setAttribute('aria-label', 'Nombre de nueva playlist local');
+        const createBtn = el('button', 'vyp-btn primary', '+ Crear');
+        createBtn.type = 'button';
+        const submitCreate = () => {
+          const val = newInput.value.trim();
+          if (!val) return;
+          newInput.value = '';
+          this._createLocalPlaylist(val);
+        };
+        createBtn.addEventListener('click', submitCreate);
+        newInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            submitCreate();
+          }
+        });
+        createRow.append(newInput, createBtn);
+        localBox.appendChild(createRow);
+
+        for (const pl of this.localPlaylists) {
+          const row = el('div', 'vyp-list-item vyp-local-pl-item');
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          const info = el('div', 'vyp-item-info');
+          const count = Array.isArray(pl.items) ? pl.items.length : 0;
+          info.append(
+            el('div', 'vyp-item-title', pl.title),
+            el('div', 'vyp-item-sub', `${count} ${count === 1 ? 'tema' : 'temas'} · local`)
+          );
+          const acts = el('div', 'vyp-item-actions');
+          const addCurBtn = el('button', 'vyp-mini-btn', '+Actual');
+          addCurBtn.type = 'button';
+          addCurBtn.title = 'Guardar el tema actual en esta playlist';
+          addCurBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._addCurrentTrackToLocalPlaylist(pl.id);
+          });
+          const delBtn = el('button', 'vyp-mini-btn', '×');
+          delBtn.type = 'button';
+          delBtn.title = 'Eliminar playlist local';
+          delBtn.setAttribute('aria-label', `Eliminar playlist ${pl.title}`);
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._deleteLocalPlaylist(pl.id);
+          });
+          acts.append(addCurBtn, delBtn);
+          row.append(info, acts);
+          const open = () => this._openLocalPlaylist(pl);
+          row.addEventListener('click', open);
+          row.addEventListener('keydown', (e) => {
+            if (e.target !== row) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              open();
+            }
+          });
+          localBox.appendChild(row);
+        }
+        container.appendChild(localBox);
+
         if (this.playlistLoading) {
           this._renderSkeleton(container, 4);
           return;
@@ -3154,6 +3325,17 @@
           const row = this._createTrackRow(track, track.videoId === this.playerState.videoId, () => {
             this._playTrack(track, items, idx, this.selectedPlaylistTitle);
           });
+          if (this.selectedLocalPlaylistId) {
+            const rmBtn = el('button', 'vyp-mini-btn', '×');
+            rmBtn.type = 'button';
+            rmBtn.title = 'Quitar de la playlist local';
+            rmBtn.setAttribute('aria-label', `Quitar ${track.title || track.videoId}`);
+            rmBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this._removeTrackFromLocalPlaylist(this.selectedLocalPlaylistId, track.videoId);
+            });
+            row.appendChild(rmBtn);
+          }
           container.appendChild(row);
         });
         if (this.playlistContinuation) {
@@ -3214,27 +3396,10 @@
       const q = String(rawQuery || '').trim();
       if (!q) return;
 
-      // Support pasting a direct YouTube video URL/ID
+      // Support pasting a direct YouTube video URL/ID (usa oEmbed público para título/autor)
       const directVideoId = parseVideoIdInput(q);
       if (directVideoId && (q.includes('youtube.com') || q.includes('youtu.be') || q.length === 11)) {
-        this._playTrack(
-          {
-            videoId: directVideoId,
-            title: `Video ${directVideoId}`,
-            author: 'YouTube',
-            thumbnailUrl: `https://i.ytimg.com/vi/${directVideoId}/hqdefault.jpg`
-          },
-          [
-            {
-              videoId: directVideoId,
-              title: `Video ${directVideoId}`,
-              author: 'YouTube',
-              thumbnailUrl: `https://i.ytimg.com/vi/${directVideoId}/hqdefault.jpg`
-            }
-          ],
-          0,
-          'Directo'
-        );
+        await this._playDirectVideo(directVideoId, 'Directo');
         return;
       }
 
@@ -3458,6 +3623,14 @@
       if (changes[STORAGE_KEYS.settings]?.newValue) {
         this.settings = { ...DEFAULT_SETTINGS, ...changes[STORAGE_KEYS.settings].newValue };
         this._applySettings();
+      }
+      if (changes[STORAGE_KEYS.localPlaylists]?.newValue) {
+        this.localPlaylists = Array.isArray(changes[STORAGE_KEYS.localPlaylists].newValue)
+          ? changes[STORAGE_KEYS.localPlaylists].newValue
+          : [];
+        if (this.activePanel === 'playlists' && this.playlistTab === 'lists') {
+          this._renderPlaylistView();
+        }
       }
       if (changes[STORAGE_KEYS.sleepTimer]?.newValue) {
         const incoming = { ...DEFAULT_SLEEP_TIMER, ...changes[STORAGE_KEYS.sleepTimer].newValue };

@@ -11,7 +11,8 @@ import {
   signInOAuth,
   signOutOAuth,
   getAuthStatus,
-  clearYouTubeCache
+  clearYouTubeCache,
+  getVideoOEmbed
 } from './yt_api.js';
 
 const { ext, constants, storage } = globalThis.VYP;
@@ -340,6 +341,10 @@ async function handleMessage(message, sender) {
     case 'YT_CLEAR_CACHE': {
       clearYouTubeCache();
       return { ok: true };
+    }
+
+    case 'YT_OEMBED': {
+      return getVideoOEmbed(message.videoId ?? payload?.videoId ?? '');
     }
 
     case 'CLAIM_AUDIO_TAB': {

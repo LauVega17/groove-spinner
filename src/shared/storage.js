@@ -9,6 +9,7 @@
     DEFAULT_QUEUE_STATE,
     DEFAULT_SLEEP_TIMER,
     DEFAULT_API_CONFIG,
+    DEFAULT_LOCAL_PLAYLISTS,
     STORAGE_KEYS,
     LIMITS
   } = constants;
@@ -19,14 +20,18 @@
     [STORAGE_KEYS.playerState]: DEFAULT_PLAYER_STATE,
     [STORAGE_KEYS.queueState]: DEFAULT_QUEUE_STATE,
     [STORAGE_KEYS.sleepTimer]: DEFAULT_SLEEP_TIMER,
-    [STORAGE_KEYS.apiConfig]: DEFAULT_API_CONFIG
+    [STORAGE_KEYS.apiConfig]: DEFAULT_API_CONFIG,
+    [STORAGE_KEYS.localPlaylists]: DEFAULT_LOCAL_PLAYLISTS
   };
 
   function mergeWithDefaults(key, value) {
     const def = DEFAULTS_MAP[key];
     if (!def) return value;
+    if (Array.isArray(def)) {
+      return Array.isArray(value) ? [...value] : [...def];
+    }
     if (!value || typeof value !== 'object') {
-      return Array.isArray(def) ? [...def] : { ...def };
+      return { ...def };
     }
     return { ...def, ...value };
   }
@@ -180,9 +185,9 @@
     const updates = {};
     for (const key of keys) {
       if (!data || data[key] === undefined) {
-        updates[key] = { ...DEFAULTS_MAP[key] };
+        updates[key] = Array.isArray(DEFAULTS_MAP[key]) ? [...DEFAULTS_MAP[key]] : { ...DEFAULTS_MAP[key] };
       } else {
-        const merged = { ...DEFAULTS_MAP[key], ...data[key] };
+        const merged = mergeWithDefaults(key, data[key]);
         // Etapa 3.5: una ambientConfig guardada antes de la proyección de video no tiene
         // `lightSource`. Subimos su fps (antes 12) para que aproveche el nuevo motor; el
         // resto de sus ajustes se respeta tal cual.
