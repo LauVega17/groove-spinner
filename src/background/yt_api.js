@@ -263,11 +263,11 @@ async function fetchVideoMetadata(videoIds) {
   }
 }
 
-export async function searchYouTube(query, { forceRefresh = false } = {}) {
+export async function searchYouTube(query, { forceRefresh = false, pageToken = null } = {}) {
   const q = String(query || '').trim();
-  if (!q) return { results: [] };
+  if (!q) return { results: [], nextPageToken: null };
 
-  const cacheKey = q.toLowerCase();
+  const cacheKey = `${q.toLowerCase()}::${pageToken || ''}`;
   if (!forceRefresh) {
     const cached = getFresh(searchCache, cacheKey, CACHE_TTL.search);
     if (cached) return { ...cached, cached: true };
@@ -278,7 +278,8 @@ export async function searchYouTube(query, { forceRefresh = false } = {}) {
       part: 'snippet',
       type: 'video',
       videoEmbeddable: 'true',
-      maxResults: 20,
+      maxResults: 50,
+      pageToken: pageToken || undefined,
       q
     });
     const rawItems = Array.isArray(data.items) ? data.items : [];
@@ -301,11 +302,15 @@ export async function searchYouTube(query, { forceRefresh = false } = {}) {
       });
     }
 
-    const value = { results, source: 'data-api-v3' };
+    const value = {
+      results,
+      nextPageToken: data.nextPageToken || null,
+      source: 'data-api-v3'
+    };
     if (results.length > 0) setBounded(searchCache, cacheKey, value, MAX_SEARCH_CACHE);
     return value;
   } catch (err) {
-    return { results: [], ...classifyError(err, 'Error al buscar en YouTube Data API v3.') };
+    return { results: [], nextPageToken: null, ...classifyError(err, 'Error al buscar en YouTube Data API v3.') };
   }
 }
 

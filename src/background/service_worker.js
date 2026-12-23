@@ -308,7 +308,8 @@ async function handleMessage(message, sender) {
   switch (type) {
     case 'YT_SEARCH': {
       return searchYouTube(message.query ?? payload?.query ?? '', {
-        forceRefresh: Boolean(message.forceRefresh ?? payload?.forceRefresh)
+        forceRefresh: Boolean(message.forceRefresh ?? payload?.forceRefresh),
+        pageToken: message.pageToken ?? payload?.pageToken ?? null
       });
     }
 

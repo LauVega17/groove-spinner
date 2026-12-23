@@ -240,6 +240,8 @@
       this.playlistItems = [];
       this.playlistContinuation = null;
       this.searchResults = [];
+      this.searchQuery = '';
+      this.searchNextPageToken = null;
 
       // Exact JS rotation state
       this.angle = 0;
@@ -3392,114 +3394,155 @@
     }
 
     // Search UI logic
-    async _executeSearch(rawQuery, { forceRefresh = false } = {}) {
+    _renderSearchResults() {
+      const list = this.searchUI.list;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      const results = this.searchResults;
+      this._setSearchStatus(
+        results.length > 0
+          ? `${results.length} resultados${this.searchNextPageToken ? ' (hay más)' : ''}`
+          : 'Sin resultados para esta búsqueda.'
+      );
+      if (results.length === 0) {
+        list.appendChild(this._makeEmptyState(
+          'search',
+          'Sin resultados',
+          'Probá con otras palabras, el nombre del artista o pegá una URL de YouTube.'
+        ));
+        return;
+      }
+      for (const track of results) {
+        const row = el('div', 'vyp-list-item');
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', '0');
+        row.setAttribute('aria-label', `Reproducir: ${track.title || track.videoId}`);
+        const img = this._makeThumb(track.thumbnailUrl);
+
+        const info = el('div', 'vyp-item-info');
+        info.append(
+          el('div', 'vyp-item-title', track.title),
+          el('div', 'vyp-item-sub', [track.author, track.durationText].filter(Boolean).join(' · '))
+        );
+
+        const acts = el('div', 'vyp-item-actions');
+        const playNowBtn = el('button', 'vyp-mini-btn primary', 'Play');
+        playNowBtn.type = 'button';
+        playNowBtn.title = 'Reproducir ahora';
+        playNowBtn.setAttribute('aria-label', `Reproducir ahora: ${track.title || track.videoId}`);
+        playNowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const items = [track, ...this.queueState.items.filter((t) => t.videoId !== track.videoId)];
+          this._playTrack(track, items, 0, 'Búsqueda');
+        });
+
+        const addBtn = el('button', 'vyp-mini-btn', '+Cola');
+        addBtn.type = 'button';
+        addBtn.title = 'Agregar a la cola';
+        addBtn.setAttribute('aria-label', `Agregar a la cola: ${track.title || track.videoId}`);
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._addToQueue(track);
+        });
+
+        acts.append(playNowBtn, addBtn);
+        row.append(img, info, acts);
+        row.addEventListener('click', () => playNowBtn.click());
+        row.addEventListener('keydown', (e) => {
+          if (e.target !== row) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            playNowBtn.click();
+          }
+        });
+        list.appendChild(row);
+      }
+
+      if (this.searchNextPageToken) {
+        const moreBtn = el('button', 'vyp-btn vyp-load-more', 'Cargar más resultados');
+        moreBtn.type = 'button';
+        moreBtn.style.marginTop = '8px';
+        moreBtn.addEventListener('click', () => {
+          moreBtn.disabled = true;
+          moreBtn.textContent = 'Cargando...';
+          this._executeSearch(this.searchQuery, { pageToken: this.searchNextPageToken });
+        });
+        list.appendChild(moreBtn);
+      }
+    }
+
+    async _executeSearch(rawQuery, { forceRefresh = false, pageToken = null } = {}) {
       const q = String(rawQuery || '').trim();
       if (!q) return;
 
       // Support pasting a direct YouTube video URL/ID (usa oEmbed público para título/autor)
       const directVideoId = parseVideoIdInput(q);
-      if (directVideoId && (q.includes('youtube.com') || q.includes('youtu.be') || q.length === 11)) {
+      if (!pageToken && directVideoId && (q.includes('youtube.com') || q.includes('youtu.be') || q.length === 11)) {
         await this._playDirectVideo(directVideoId, 'Directo');
         return;
       }
 
       this.searchLoading = true;
-      this._setSearchStatus('Buscando...');
-      this.searchUI.list.setAttribute('aria-busy', 'true');
-      while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
-      this._renderSkeleton(this.searchUI.list, 4);
+      this.searchQuery = q;
+      if (!pageToken) {
+        this.searchResults = [];
+        this.searchNextPageToken = null;
+        this._setSearchStatus('Buscando...');
+        this.searchUI.list.setAttribute('aria-busy', 'true');
+        while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
+        this._renderSkeleton(this.searchUI.list, 4);
+      }
 
       try {
         const res = await ext.runtime.sendMessage({
           type: 'YT_SEARCH',
           query: q,
-          forceRefresh: Boolean(forceRefresh)
+          forceRefresh: Boolean(forceRefresh),
+          pageToken: pageToken || null
         });
         this.searchLoading = false;
         this.searchUI.list.setAttribute('aria-busy', 'false');
-        while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
 
         if (res?.error) {
           this._setSearchStatus(res.error, true);
-          const info = this._describeYtError(res.errorCode, 'No se pudo completar la búsqueda');
-          this.searchUI.list.appendChild(this._makeEmptyState(
-            'alert',
-            info.title,
-            info.hint,
-            { label: 'Reintentar', onClick: () => this._executeSearch(q, { forceRefresh: true }) }
-          ));
+          if (!pageToken) {
+            while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
+            const info = this._describeYtError(res.errorCode, 'No se pudo completar la búsqueda');
+            this.searchUI.list.appendChild(this._makeEmptyState(
+              'alert',
+              info.title,
+              info.hint,
+              { label: 'Reintentar', onClick: () => this._executeSearch(q, { forceRefresh: true }) }
+            ));
+          }
           return;
         }
-        const results = Array.isArray(res?.results) ? res.results : [];
-        this.searchResults = results;
-        this._setSearchStatus(
-          results.length > 0 ? `${results.length} resultados` : 'Sin resultados para esta búsqueda.'
-        );
-        if (results.length === 0) {
-          this.searchUI.list.appendChild(this._makeEmptyState(
-            'search',
-            'Sin resultados',
-            'Probá con otras palabras, el nombre del artista o pegá una URL de YouTube.'
-          ));
-          return;
-        }
-
-        for (const track of results) {
-          const row = el('div', 'vyp-list-item');
-          row.setAttribute('role', 'button');
-          row.setAttribute('tabindex', '0');
-          row.setAttribute('aria-label', `Reproducir: ${track.title || track.videoId}`);
-          const img = this._makeThumb(track.thumbnailUrl);
-
-          const info = el('div', 'vyp-item-info');
-          info.append(
-            el('div', 'vyp-item-title', track.title),
-            el('div', 'vyp-item-sub', [track.author, track.durationText].filter(Boolean).join(' · '))
-          );
-
-          const acts = el('div', 'vyp-item-actions');
-          const playNowBtn = el('button', 'vyp-mini-btn primary', 'Play');
-          playNowBtn.type = 'button';
-          playNowBtn.title = 'Reproducir ahora';
-          playNowBtn.setAttribute('aria-label', `Reproducir ahora: ${track.title || track.videoId}`);
-          playNowBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const items = [track, ...this.queueState.items.filter((t) => t.videoId !== track.videoId)];
-            this._playTrack(track, items, 0, 'Búsqueda');
-          });
-
-          const addBtn = el('button', 'vyp-mini-btn', '+Cola');
-          addBtn.type = 'button';
-          addBtn.title = 'Agregar a la cola';
-          addBtn.setAttribute('aria-label', `Agregar a la cola: ${track.title || track.videoId}`);
-          addBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this._addToQueue(track);
-          });
-
-          acts.append(playNowBtn, addBtn);
-          row.append(img, info, acts);
-          row.addEventListener('click', () => playNowBtn.click());
-          row.addEventListener('keydown', (e) => {
-            if (e.target !== row) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              playNowBtn.click();
+        const incoming = Array.isArray(res?.results) ? res.results : [];
+        if (pageToken) {
+          const seen = new Set(this.searchResults.map((t) => t.videoId));
+          for (const t of incoming) {
+            if (t && t.videoId && !seen.has(t.videoId)) {
+              seen.add(t.videoId);
+              this.searchResults.push(t);
             }
-          });
-          this.searchUI.list.appendChild(row);
+          }
+        } else {
+          this.searchResults = incoming;
         }
+        this.searchNextPageToken = res?.nextPageToken || null;
+        this._renderSearchResults();
       } catch (err) {
         this.searchLoading = false;
         this.searchUI.list.setAttribute('aria-busy', 'false');
-        while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
         this._setSearchStatus(err?.message || 'Error al buscar en YouTube.', true);
-        this.searchUI.list.appendChild(this._makeEmptyState(
-          'alert',
-          'Error de búsqueda',
-          'No se pudo conectar con YouTube. Intentá nuevamente en unos segundos.',
-          { label: 'Reintentar', onClick: () => this._executeSearch(q, { forceRefresh: true }) }
-        ));
+        if (!pageToken) {
+          while (this.searchUI.list.firstChild) this.searchUI.list.removeChild(this.searchUI.list.firstChild);
+          this.searchUI.list.appendChild(this._makeEmptyState(
+            'alert',
+            'Error de búsqueda',
+            'No se pudo conectar con YouTube. Intentá nuevamente en unos segundos.',
+            { label: 'Reintentar', onClick: () => this._executeSearch(q, { forceRefresh: true }) }
+          ));
+        }
       }
     }
 
