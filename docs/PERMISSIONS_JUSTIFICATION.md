@@ -14,7 +14,7 @@ Reproductor de vinilo flotante con sobre interactivo, Ambient Light en tiempo re
 
 ## `host_permissions`
 - **`https://www.googleapis.com/*`:** Consultas opcionales a la YouTube Data API v3 (búsqueda paginada, playlists y verificación de `embeddable`/`madeForKids`) cuando el usuario configura su API Key u OAuth.
-- **`*://*.youtube.com/*` y `*://*.youtube-nocookie.com/*`:** Inyección del bridge (`yt_frame_bridge.js`) dentro del reproductor embebido para controlar play/pausa/volumen/seek y muestrear frames reducidos en memoria para el Ambient Light, además de consultar el endpoint público `oEmbed`.
+- **`*://*.youtube.com/*` y `*://*.youtube-nocookie.com/*`:** Inyección del bridge (`yt_frame_bridge.js`) dentro del reproductor embebido para controlar play/pausa/volumen/seek y muestrear frames reducidos en memoria para el Ambient Light; inyección opcional de `yt_music_remote.js` en `music.youtube.com` para el Modo Control Remoto (sólo lee `Media Session` / controles locales cuando el usuario lo conecta); además de consultar el endpoint público `oEmbed`.
 - **`*://*.ytimg.com/*`:** Carga de miniaturas de videos.
 
 ## `content_scripts` en `<all_urls>`

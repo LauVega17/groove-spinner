@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad — Groove Spinner</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f5f5f7;
+      background: #101016;
+      padding: 40px 20px;
+      line-height: 1.65;
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    h2 { margin: 28px 0 10px; font-size: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); padding-bottom: 6px; }
+    h3 { margin: 18px 0 6px; font-size: 15px; }
+    p, li { color: rgba(255, 255, 255, 0.85); font-size: 14px; }
+    .meta { color: rgba(255, 255, 255, 0.55); font-size: 13px; margin-bottom: 20px; }
+    code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+    a { color: #ff6b81; }
+    .back { display: inline-block; margin-bottom: 18px; font-size: 13px; color: rgba(255, 255, 255, 0.72); text-decoration: none; }
+    .back:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← Groove Spinner</a>
+    <h1>Política de Privacidad / Privacy Policy</h1>
+    <p class="meta">Última actualización / Last updated: diciembre de 2026</p>
+
+    <h2>Español</h2>
+    <p><strong>Groove Spinner</strong> no tiene servidores propios, no recopila datos personales, no usa analítica ni telemetría y no vende ni comparte información con terceros.</p>
+
+    <h3>1. Datos guardados localmente en tu navegador</h3>
+    <p>La extensión almacena únicamente en <code>storage.local</code> (en tu dispositivo):</p>
+    <ul>
+      <li>Preferencias de interfaz (<code>settings</code>: tema, tamaño, posición libre, brazo visible, sitios excluidos, etc.).</li>
+      <li>Configuración del Ambient Light (<code>ambientConfig</code>).</li>
+      <li>Estado de reproducción y cola (<code>playerState</code>, <code>queueState</code>).</li>
+      <li>Temporizador para dormir (<code>sleepTimer</code>).</li>
+      <li>Playlists locales creadas por vos (<code>localPlaylists</code>).</li>
+      <li>Credenciales opcionales de YouTube Data API v3 (<code>apiConfig</code>), sólo si decidís ingresarlas.</li>
+    </ul>
+
+    <h3>2. Procesamiento de video para el Ambient Light</h3>
+    <p>Para generar la luz ambiental, la extensión muestrea fotogramas reducidos del video embebido (hasta <strong>224×126 px</strong>). Esas muestras se procesan <strong>exclusivamente en memoria</strong> dentro de tu navegador, nunca se guardan y nunca se envían a servidores externos.</p>
+
+    <h3>3. Comunicación con terceros (Google / YouTube)</h3>
+    <ul>
+      <li><code>youtube.com</code> / <code>youtube-nocookie.com</code>: para cargar el reproductor embebido y obtener título/autor mediante el endpoint público <code>oEmbed</code>.</li>
+      <li><code>music.youtube.com</code> (opcional — Modo Control Remoto): sólo cuando conectás explícitamente una pestaña abierta de YouTube Music, lee metadatos locales (título, artista, carátula, tiempo y pausa) vía <code>Media Session</code> / barra del reproductor y envía comandos de reproducción que vos ejecutás. No lee cookies ni credenciales.</li>
+      <li><code>ytimg.com</code> / <code>googleusercontent.com</code> / <code>ggpht.com</code>: para mostrar miniaturas.</li>
+      <li><code>googleapis.com</code> / <code>accounts.google.com</code> (opcional): únicamente si configurás una API Key de YouTube Data API v3 y/o conectás tu cuenta vía OAuth (<code>youtube.readonly</code>). El token OAuth se mantiene sólo en memoria.</li>
+    </ul>
+    <p>El uso de servicios de Google/YouTube se rige por la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a> y los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Términos de Servicio de YouTube</a>.</p>
+
+    <h3>4. Eliminación de datos</h3>
+    <p>Podés borrar todos los datos locales desinstalando la extensión o limpiando el almacenamiento de extensiones desde tu navegador.</p>
+
+    <h2>English</h2>
+    <p><strong>Groove Spinner</strong> operates no backend servers, collects no personal data, uses no analytics or telemetry, and does not sell or share user data.</p>
+
+    <h3>1. Data stored locally in your browser</h3>
+    <p>The extension stores only the following inside <code>storage.local</code> (on your device):</p>
+    <ul>
+      <li>Interface preferences (<code>settings</code>: theme, size, free position, tonearm visibility, excluded hosts, etc.).</li>
+      <li>Ambient Light settings (<code>ambientConfig</code>).</li>
+      <li>Playback state and queue (<code>playerState</code>, <code>queueState</code>).</li>
+      <li>Sleep timer (<code>sleepTimer</code>).</li>
+      <li>Local playlists you create (<code>localPlaylists</code>).</li>
+      <li>Optional YouTube Data API v3 credentials (<code>apiConfig</code>), only if you choose to enter them.</li>
+    </ul>
+
+    <h3>2. Video frame sampling for Ambient Light</h3>
+    <p>To render the ambient lighting effect, downscaled frames (up to <strong>224×126 px</strong>) are processed <strong>strictly in memory</strong> inside your browser. They are never saved to disk or transmitted to any server.</p>
+
+    <h3>3. Third-party services (Google / YouTube)</h3>
+    <ul>
+      <li><code>youtube.com</code> / <code>youtube-nocookie.com</code>: to load the embedded player and fetch basic metadata via the public <code>oEmbed</code> endpoint.</li>
+      <li><code>music.youtube.com</code> (optional — Remote Control mode): only when you explicitly connect an open YouTube Music tab, reads local playback metadata via <code>Media Session</code> / player bar and forwards user-triggered commands. No cookies or credentials are read.</li>
+      <li><code>ytimg.com</code> / <code>googleusercontent.com</code> / <code>ggpht.com</code>: to display thumbnails.</li>
+      <li><code>googleapis.com</code> / <code>accounts.google.com</code> (optional): only if you enter a YouTube Data API v3 key and/or connect via OAuth (<code>youtube.readonly</code>). The OAuth token is kept in memory only.</li>
+    </ul>
+    <p>Your use of Google/YouTube services is governed by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a>.</p>
+
+    <h3>4. Data deletion</h3>
+    <p>You can delete all local data at any time by uninstalling the extension or clearing extension storage in your browser settings.</p>
+
+    <h3>5. Disclaimer</h3>
+    <p>Groove Spinner is an unofficial extension and is not affiliated with YouTube or Google. YouTube is a trademark of Google LLC.</p>
+  </main>
+</body>
+</html>

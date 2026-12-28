@@ -26,6 +26,7 @@ Para generar el efecto de luz ambiental, la extensión toma muestras muy reducid
 ### 3. Comunicación con terceros (Google / YouTube)
 Al usar la extensión, tu navegador se comunica directamente con:
 - **`youtube.com` / `youtube-nocookie.com`:** para cargar el reproductor embebido y obtener título/autor mediante el endpoint público `oEmbed`.
+- **`music.youtube.com` (opcional — Modo Control Remoto):** únicamente cuando conectás explícitamente una pestaña abierta de YouTube Music, la extensión lee en tu navegador los metadatos públicos de reproducción (título, artista, carátula, tiempo y pausa) vía `Media Session` / barra del reproductor y envía los comandos de control que vos presiones. No lee cookies ni credenciales.
 - **`ytimg.com` / `googleusercontent.com` / `ggpht.com`:** para mostrar miniaturas de video.
 - **`googleapis.com` / `accounts.google.com` (opcional):** **sólo** si vos configurás una API Key de YouTube Data API v3 y/o conectás tu cuenta vía OAuth (`youtube.readonly` para leer tus playlists privadas). El token OAuth se mantiene sólo en memoria mientras dura la sesión del navegador.
 
@@ -63,6 +64,7 @@ To render the ambient lighting effect, the extension samples downscaled frames o
 ### 3. Third-party services (Google / YouTube)
 When using Groove Spinner, your browser connects directly to:
 - **`youtube.com` / `youtube-nocookie.com`:** to render the embedded player and fetch basic video metadata via the public `oEmbed` endpoint.
+- **`music.youtube.com` (optional — Remote Control mode):** only when you explicitly connect an open YouTube Music tab, the extension reads playback metadata locally in your browser (title, artist, artwork, progress, paused state) via `Media Session` / player bar and forwards playback commands you trigger. No cookies or credentials are accessed.
 - **`ytimg.com` / `googleusercontent.com` / `ggpht.com`:** to display video thumbnails.
 - **`googleapis.com` / `accounts.google.com` (optional):** **only** if you enter a YouTube Data API v3 key and/or connect your account via OAuth (`youtube.readonly` to list your private playlists). The OAuth access token is kept in memory only.
 

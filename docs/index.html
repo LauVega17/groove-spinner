@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groove Spinner — Extensión de navegador</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f5f5f7;
+      background: radial-gradient(120% 90% at 0% 0%, #24192d 0%, #101016 55%, #09090d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px;
+      line-height: 1.6;
+    }
+    main { max-width: 720px; width: 100%; }
+    .hero { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .hero img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 24px rgba(255, 48, 79, 0.35); }
+    h1 { margin: 0; font-size: 28px; }
+    .subtitle { margin: 4px 0 0; color: rgba(255, 255, 255, 0.68); font-size: 14px; }
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    ul { margin: 0; padding-left: 20px; color: rgba(255, 255, 255, 0.85); }
+    li { margin-bottom: 6px; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    a.btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-size: 13.5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    a.btn.primary { background: #ff304f; border-color: #ff304f; font-weight: 600; }
+    a.btn:hover { opacity: 0.92; }
+    footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.55);
+      text-align: center;
+    }
+    footer a { color: rgba(255, 255, 255, 0.72); }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>Groove Spinner</h1>
+    </header>
+    <p class="subtitle">Disco de vinilo giratorio flotante con sobre interactivo, brazo animado, Ambient Light en tiempo real y temas visuales (Vinilo / Lain).</p>
+
+    <section class="card">
+      <h2>Características principales</h2>
+      <ul>
+        <li>Vinilo flotante arrastrable libremente por cualquier parte de la pantalla.</li>
+        <li>Sobre interactivo con playlists locales, cola de reproducción y disco guardable.</li>
+        <li>Ambient Light en tiempo real (4 modos, dithering, luces apagadas y mezcla screen/normal).</li>
+        <li>Brazo animado proporcional y temporizador para dormir con desvanecimiento de volumen.</li>
+        <li>Modo Control Remoto opcional para pestañas abiertas de YouTube Music.</li>
+        <li>Privacidad primero: sin servidores propios, sin analítica ni telemetría.</li>
+      </ul>
+      <div class="links">
+        <a class="btn primary" href="privacy.html">Política de Privacidad / Privacy Policy</a>
+        <a class="btn" href="https://github.com/LauVega17/groove-spinner" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
+      </div>
+    </section>
+
+    <footer>
+      Extensión no oficial. No afiliada a YouTube ni a Google. YouTube es marca de Google LLC.<br />
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a>
+    </footer>
+  </main>
+</body>
+</html>
