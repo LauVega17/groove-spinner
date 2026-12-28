@@ -6,8 +6,8 @@
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
-      "id": "groove-spinner@local.ext",
-      "strict_min_version": "115.0",
+      "id": "groove-spinner@lauvega17.github.io",
+      "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["none"]
       }
@@ -53,7 +53,6 @@
   "permissions": [
     "storage",
     "tabs",
-    "windows",
     "identity",
     "declarativeNetRequest"
   ],
